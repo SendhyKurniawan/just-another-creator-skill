@@ -45,4 +45,4 @@ FFmpeg fallback, only when there is no project to re-export:
 
 Run the check again on the new file. Report in 2-3 lines: the target, PASS/FAIL, and what you changed. Done only when the check exits 0.
 
-What this does not check yet: loudness (coming in `loudness-qa`), safe zones under platform buttons, and whether the content is any good.
+What this does not check yet: loudness (use the `loudness-qa` skill), safe zones under platform buttons, and whether the content is any good.

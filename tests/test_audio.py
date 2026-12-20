@@ -1,8 +1,8 @@
 import subprocess
 
 import pytest
-
 from conftest import FFMPEG
+
 from creator_skills.adapters import audio, specs, tools
 from creator_skills.core.loudness_qa import check_loudness
 
