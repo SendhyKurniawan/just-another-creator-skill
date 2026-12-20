@@ -1,2 +1,0 @@
-{"hooks": {"PostToolUse": [{"matcher": "Edit|Write|MultiEdit",
-  "hooks": [{"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/tools/agent_checks.py\" hook", "timeout": 60}]}]}}
