@@ -1,0 +1,60 @@
+"""creator-skills <command>: prints one JSON line. Exit 0 pass, 1 fail, 2 tool missing or bad input."""
+
+import argparse
+import json
+import sys
+from dataclasses import asdict
+from pathlib import Path
+
+from creator_skills.adapters import artcraft, probe, specs, tools
+from creator_skills.core.export_qa import check_export
+
+
+def _export_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    report = check_export(probe.probe(Path(a.file)), specs.target(a.target))
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _probe(a: argparse.Namespace) -> tuple[dict, int]:
+    return asdict(probe.probe(Path(a.file))), 0
+
+
+def _targets(a: argparse.Namespace) -> tuple[dict, int]:
+    return {"targets": {n: asdict(specs.target(n)) for n in specs.names()}}, 0
+
+
+def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
+    found = {f"{app}-cli": artcraft.cli(app) for app in artcraft.APPS}
+    found |= {name: tools.find(name) for name in ("ffmpeg", "ffprobe")}
+    paths = {k: str(v) if v else None for k, v in found.items()}
+    can_probe = bool(found["filmcraft-cli"] or found["ffprobe"])
+    return {"tools": paths, "can_probe": can_probe}, 0 if can_probe else 2
+
+
+def _parser() -> argparse.ArgumentParser:
+    p = argparse.ArgumentParser(prog="creator-skills", description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    qa = sub.add_parser("export-qa", help="check an exported video against a platform target")
+    qa.add_argument("file")
+    qa.add_argument("--target", required=True, help="see: creator-skills targets")
+    qa.set_defaults(run=_export_qa)
+    pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
+    pr.add_argument("file")
+    pr.set_defaults(run=_probe)
+    sub.add_parser("targets", help="list platform targets").set_defaults(run=_targets)
+    sub.add_parser("doctor", help="which backends are installed").set_defaults(run=_doctor)
+    return p
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = _parser().parse_args(argv)
+    try:
+        out, code = args.run(args)
+    except (tools.ToolMissing, tools.ToolFailed, FileNotFoundError, KeyError) as e:
+        out, code = {"error": type(e).__name__, "message": str(e).strip("'\"")}, 2
+    print(json.dumps(out))
+    return code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
