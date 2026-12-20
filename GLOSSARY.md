@@ -4,6 +4,8 @@
 - **Target**: a platform's requirements (size, fps, length, codec, loudness). Also called: preset, spec.
 - **MediaInfo**: facts read from a media file.
 - **LoudnessInfo**: loudness facts read from a file: integrated LUFS, true peak (dBTP), loudness range (LRA, LU).
+- **Cue**: one caption: start, end (seconds) and text (one or more lines). **Captions**: all cues of one caption file. Also called: subtitle, SRT entry.
+- **Burn-in**: drawing captions into the video pixels (open captions), as opposed to a separate caption file.
 - **Finding**: one check result. **Report**: all findings for one file; passes only if all pass.
 - **Fixture**: a tiny media file the tests generate with FFmpeg (testsrc, sine). Never real footage.
 - **Backend**: what does the work: ArtCraft (first) or FFmpeg (fallback).

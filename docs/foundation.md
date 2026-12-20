@@ -9,7 +9,8 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 - **Finding**: one check result: check id, ok, expected, actual, fix hint.
 - **Report**: file + target + findings; `passed` is true only when every finding is ok. Built only through core functions, never by hand in features.
 - **LoudnessInfo**: path, integrated_lufs, true_peak_db, lra (read with ffmpeg loudnorm; silence floored at -70).
-- Later floors add: **Cue** (start, end, text), **CutList** (ordered segments, no overlap), **CropPlan**.
+- **Cue**: start_s, end_s, text (lines split by newline). **Captions**: path + cues (ADR 0006). Target also carries caption limits (line chars, lines, chars a second, cue length).
+- Later floors add: **CutList** (ordered segments, no overlap), **CropPlan**.
 
 ## Modules (layers import only downward)
 
@@ -18,14 +19,15 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | domain | `creator_skills.domain` | the types above | dataclasses (frozen) | nothing |
 | core | `creator_skills.core.export_qa` | export rules | `check_export(info: MediaInfo, target: Target) -> Report` | how each rule compares |
 | core | `creator_skills.core.loudness_qa` | loudness rules | `check_loudness(info: LoudnessInfo, target: Target) -> Report` | window compares, fix hints |
-| core | `creator_skills.core.subtitles` (floor 3) | caption rules | `lint(cues: list[Cue], target: Target) -> Report`, `split(cue: Cue, max_chars: int) -> list[Cue]` | |
+| core | `creator_skills.core.subtitles` | caption rules | `lint(caps: Captions, target: Target) -> Report`, `split(cue: Cue, max_chars: int) -> list[Cue]`, `fix(caps: Captions, target: Target) -> Captions` | wrapping, time sharing on split |
 | core | `creator_skills.core.vertical` / `.reel` (floors 4-5) | plans | `crop_plan(info, target) -> CropPlan`, `check_cutlist(cuts: CutList, info) -> Report` | |
 | adapters | `creator_skills.adapters.artcraft` | the ArtCraft app registry (install dirs, CLI names, ports, MCP args for FilmCraft, PhotoCraft, VectorCraft, EffectCraft) remade from Vinciux99/artcraft-claude-skills (MIT) | `cli(app: str) -> Path \| None`, `run(app: str, *args) -> str` (raises `ToolMissing`) | per-OS paths, ports |
 | adapters | `creator_skills.adapters.tools` | finding non-ArtCraft binaries (ffmpeg, ffprobe) | `find(name: str) -> Path \| None` (env `CREATOR_SKILLS_<NAME>`, then PATH), `run(exe, *args, stderr=False) -> str` | OS paths |
 | adapters | `creator_skills.adapters.probe` | reading media | `probe(path: Path) -> MediaInfo` (FilmCraft `probe` first, ffprobe fallback; raises `ToolMissing` if neither) | both JSON shapes |
 | adapters | `creator_skills.adapters.specs` | platform data | `target(name: str) -> Target`, `names() -> list[str]` | JSON file |
 | adapters | `creator_skills.adapters.audio` | loudness I/O | `measure(path) -> LoudnessInfo`, `normalize(path, target, out) -> Path` (ffmpeg loudnorm, two-pass linear) | ffmpeg filters, log parsing |
-| adapters | `creator_skills.adapters.render` (floors 3-5) | making files | `render(plan, out) -> Path` (FilmCraft `run` script first, ffmpeg fallback) | both backends |
+| adapters | `creator_skills.adapters.captions` | caption files | `read(path) -> Captions`, `write(caps, out) -> Path` (SRT) | SRT format |
+| adapters | `creator_skills.adapters.render` | making files | `burn_in(video, srt, out) -> Path` (FilmCraft `run` script first, ffmpeg fallback); a plan-based call comes with shorts-vertical (ADR 0006) | both backends |
 | features | `creator_skills.cli` | the command line | `creator-skills <skill> ...` prints ONE JSON line, exit 0 pass / 1 fail / 2 tool missing | argparse |
 | skills | `skills/artcraft/SKILL.md` | HOW to drive ArtCraft: setup, MCP connect, live vs headless, ground rules, troubleshooting (remade, compact, credited) | text | — |
 | skills | `skills/<name>/SKILL.md` | WHAT good work is: workflow, craft rules, checks. Says "drive the app with the artcraft skill" and never repeats control details | text; calls the CLI | — |
@@ -43,6 +45,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0003 Checks run on generated fixtures in CI, no AI (rejected: agent evals in CI).
 - 0005 Control know-how lives in one `artcraft` skill + adapter, remade from Vinciux99/artcraft-claude-skills (MIT, credited); craft skills never repeat it (rejected: depend on the other plugin; repeat control steps in every skill).
 - 0004 Runtime is stdlib only; dev uses pytest, ruff, static-ffmpeg (rejected: runtime deps like ffmpeg-python).
+- 0006 Captions carry their path; SRT I/O in `adapters.captions`; render starts as `burn_in` (rejected: loose path argument; a general render plan before it is needed).
 
 ## Feature map
 
@@ -51,7 +54,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | artcraft (control) | adapters.artcraft, skills/artcraft | built |
 | export-qa | domain, core.export_qa, adapters.probe/specs/tools/artcraft, cli, skills/export-qa | built |
 | loudness-qa | + core.loudness_qa, adapters.audio/tools/specs, cli, skills/loudness-qa | built |
-| subtitle-cutting | + core.subtitles, adapters.render (burn-in) | planned |
+| subtitle-cutting | + domain Cue/Captions, core.subtitles, adapters.captions, adapters.render (burn_in), cli `subtitles-qa`, `burn-in` | building |
 | shorts-vertical | + core.vertical, adapters.render; reuses check_export with a Shorts target | planned |
 | highlight-reel | + core.reel, adapters.render; reuses check_export | planned |
 | design skills | later: adapters.playwright, core.layout checks | later |
@@ -61,6 +64,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - export-qa: probe → check_export → Report → CLI JSON. Fits.
 - loudness-qa: new LoudnessInfo + audio adapter + core module; Target already carries the loudness window. Fits, additive only.
 - subtitle-cutting: Cue + lint/split reuse Report/Finding; burn-in through render. Fits.
+- 2026-12-21 recheck: did not fit (lint had no path, no SRT adapter, render plan undefined). Fixed by ADR 0006, approved by owner.
 - shorts-vertical: CropPlan + render; result checked by check_export with target `youtube-shorts`. Fits.
 - highlight-reel: CutList validated by core, rendered by render, checked by check_export. Fits.
 No interface above has to change for these; each adds a module. Passes.

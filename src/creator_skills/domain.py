@@ -22,6 +22,19 @@ class LoudnessInfo:
 
 
 @dataclass(frozen=True)
+class Cue:
+    start_s: float
+    end_s: float
+    text: str
+
+
+@dataclass(frozen=True)
+class Captions:
+    path: str
+    cues: tuple[Cue, ...]
+
+
+@dataclass(frozen=True)
 class Target:
     name: str
     width: int
@@ -34,6 +47,11 @@ class Target:
     loudness_lufs: tuple[float, float] = (-16.0, -12.0)
     true_peak_max_db: float = -1.0
     lra_max: float = 12.0
+    caption_line_chars: int = 42
+    caption_lines: int = 2
+    caption_cps: float = 17.0
+    caption_min_s: float = 0.8
+    caption_max_s: float = 7.0
 
 
 @dataclass(frozen=True)
