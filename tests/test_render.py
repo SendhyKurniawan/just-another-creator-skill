@@ -3,7 +3,9 @@ import subprocess
 import pytest
 from conftest import FFMPEG
 
-from creator_skills.adapters import artcraft, render
+from creator_skills.adapters import artcraft, probe, render, specs
+from creator_skills.core.vertical import crop_plan
+from creator_skills.domain import CropPlan
 
 BACKENDS = [
     "ffmpeg",
@@ -52,3 +54,47 @@ def test_burn_in_draws_text_only_while_cue_is_on(black_clip, tmp_path, backend):
 def test_missing_input_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         render.burn_in(tmp_path / "nope.mp4", tmp_path / "nope.srt", tmp_path / "out.mp4")
+
+
+@pytest.fixture(scope="module")
+def red_blue(tmp_path_factory):
+    """1920x1080: left half red, right half blue."""
+    clip = tmp_path_factory.mktemp("reframe") / "red blue.mp4"
+    subprocess.run(
+        [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "color=red:size=960x1080:rate=30"]
+        + ["-f", "lavfi", "-i", "color=blue:size=960x1080:rate=30", "-f", "lavfi", "-i", "sine=frequency=440"]
+        + ["-filter_complex", "[0][1]hstack", "-t", "2", "-shortest"]
+        + ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(clip)],
+        check=True,
+    )
+    return clip
+
+
+def _colour(video, x: int, y: int) -> str:
+    """'red' or 'blue' at pixel (x, y) of the frame at 1 s."""
+    raw = subprocess.run(
+        [FFMPEG, "-v", "error", "-ss", "1", "-i", str(video), "-frames:v", "1"]
+        + ["-vf", f"crop=2:2:{x}:{y}", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    return "red" if raw[0] > raw[2] else "blue"
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+@pytest.mark.parametrize(
+    ("focus", "left", "right"), [(0.0, "red", "red"), (1.0, "blue", "blue"), (0.5, "red", "blue")]
+)
+def test_reframe_crops_where_the_plan_says(red_blue, tmp_path, backend, focus, left, right):
+    plan = crop_plan(probe.probe(red_blue), specs.target("youtube-shorts"), focus_x=focus)
+    out = render.reframe(plan, tmp_path / "v.mp4", backends=(backend,))
+    info = probe.probe(out)
+    assert (info.width, info.height) == (1080, 1920)
+    assert info.audio_codec is not None
+    assert (_colour(out, 480, 960), _colour(out, 600, 960)) == (left, right)
+
+
+def test_reframe_missing_source_raises(tmp_path):
+    plan = CropPlan(str(tmp_path / "nope.mp4"), 0, 0, 608, 1080, 1080, 1920)
+    with pytest.raises(FileNotFoundError):
+        render.reframe(plan, tmp_path / "out.mp4")
