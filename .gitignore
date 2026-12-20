@@ -5,3 +5,4 @@ __pycache__/
 dist/
 .private_terms
 .claude/settings.local.json
+notes.md
