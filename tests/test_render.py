@@ -5,7 +5,7 @@ from conftest import FFMPEG
 
 from creator_skills.adapters import artcraft, probe, render, specs
 from creator_skills.core.vertical import crop_plan
-from creator_skills.domain import CropPlan
+from creator_skills.domain import CropPlan, CutList, Segment
 
 BACKENDS = [
     "ffmpeg",
@@ -98,3 +98,32 @@ def test_reframe_missing_source_raises(tmp_path):
     plan = CropPlan(str(tmp_path / "nope.mp4"), 0, 0, 608, 1080, 1080, 1920)
     with pytest.raises(FileNotFoundError):
         render.reframe(plan, tmp_path / "out.mp4")
+
+
+@pytest.fixture(scope="module")
+def black_white_black(tmp_path_factory):
+    """6 s at 640x360: black 0-2 s, white 2-4 s, black 4-6 s, with sound."""
+    clip = tmp_path_factory.mktemp("cut") / "bwb clip.mp4"
+    subprocess.run(
+        [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "color=black:size=640x360:rate=30:duration=6"]
+        + ["-f", "lavfi", "-i", "sine=frequency=440:duration=6"]
+        + ["-vf", "drawbox=c=white:t=fill:enable='between(t,2,4)'"]
+        + ["-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(clip)],
+        check=True,
+    )
+    return clip
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_cut_joins_ranges_in_order(black_white_black, tmp_path, backend):
+    cuts = CutList(str(black_white_black), (Segment(0.5, 1.5), Segment(2.5, 3.5), Segment(4.5, 5.0)))
+    out = render.cut(cuts, tmp_path / "reel.mp4", backends=(backend,))
+    info = probe.probe(out)
+    assert abs(info.duration_s - 2.5) < 0.15
+    assert (info.width, info.height) == (640, 360) and info.audio_codec is not None
+    assert [_brightest(out, t) > 128 for t in (0.5, 1.5, 2.25)] == [False, True, False]
+
+
+def test_cut_missing_source_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        render.cut(CutList(str(tmp_path / "nope.mp4"), (Segment(0, 1),)), tmp_path / "out.mp4")

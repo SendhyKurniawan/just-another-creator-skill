@@ -4,7 +4,7 @@ import tempfile
 from pathlib import Path
 
 from creator_skills.adapters import artcraft, probe, tools
-from creator_skills.domain import CropPlan
+from creator_skills.domain import CropPlan, CutList
 
 BACKENDS = ("filmcraft", "ffmpeg")
 
@@ -109,5 +109,69 @@ def reframe(plan: CropPlan, out: Path, backends: tuple[str, ...] = BACKENDS) -> 
     jobs = {
         "filmcraft": lambda work: _reframe_filmcraft(plan, video, out, work),
         "ffmpeg": lambda work: _reframe_ffmpeg(plan, video, out),
+    }
+    return _first_working(jobs, out, backends)
+
+
+def _cut_filmcraft(cuts: CutList, video: Path, out: Path, work: Path) -> None:
+    # why: a fresh headless project gives the imported clip id 1; matchSequence makes the empty sequence take its size and rate
+    steps = [("file.import", {"paths": [str(video)]}), ("file.newSequence", {"name": "reel"})]
+    at = 0.0
+    for i, s in enumerate(cuts.segments):
+        length = s.end_s - s.start_s
+        steps.append(
+            (
+                "timeline.place",
+                {
+                    "item": 1,
+                    "track": "V1",
+                    "seconds": at,
+                    "insert": False,
+                    "matchSequence": i == 0,
+                    "sourceIn": {"seconds": s.start_s},
+                    "duration": {"seconds": length},
+                },
+            )
+        )
+        at += length
+    steps.append(("file.exportMedia", {"path": str(out), "format": "h264"}))
+    script = work / "cut.jsonl"
+    script.write_text("\n".join(json.dumps({"id": i, "params": p}) for i, p in steps), encoding="utf-8")
+    artcraft.run("filmcraft", "run", str(script))
+
+
+def _cut_ffmpeg(cuts: CutList, video: Path, out: Path) -> None:
+    exe = tools.find("ffmpeg")
+    if exe is None:
+        raise tools.ToolMissing("ffmpeg not found; install FFmpeg or set CREATOR_SKILLS_FFMPEG")
+    sound = probe.probe(video).audio_codec is not None
+    parts, joins = [], ""
+    for i, s in enumerate(cuts.segments):
+        parts.append(f"[0:v]trim={s.start_s}:{s.end_s},setpts=PTS-STARTPTS[v{i}]")
+        joins += f"[v{i}]"
+        if sound:
+            parts.append(f"[0:a]atrim={s.start_s}:{s.end_s},asetpts=PTS-STARTPTS[a{i}]")
+            joins += f"[a{i}]"
+    n = len(cuts.segments)
+    graph = ";".join([*parts, f"{joins}concat=n={n}:v=1:a={int(sound)}[v]" + ("[a]" if sound else "")])
+    maps = ("-map", "[v]", "-map", "[a]", "-c:a", "aac") if sound else ("-map", "[v]")
+    tools.run(
+        exe,
+        *("-v", "error", "-y", "-i", str(video), "-filter_complex", graph, *maps),
+        *("-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p", str(out)),
+    )
+
+
+def cut(cuts: CutList, out: Path, backends: tuple[str, ...] = BACKENDS) -> Path:
+    """Join cuts.segments of cuts.source into one video, in list order. First backend that works wins."""
+    video = Path(cuts.source)
+    if not video.is_file():
+        raise FileNotFoundError(video)
+    if not cuts.segments:
+        raise ValueError("cut list has no ranges")
+    video, out = video.resolve(), out.resolve()
+    jobs = {
+        "filmcraft": lambda work: _cut_filmcraft(cuts, video, out, work),
+        "ffmpeg": lambda work: _cut_ffmpeg(cuts, video, out),
     }
     return _first_working(jobs, out, backends)
