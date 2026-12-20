@@ -12,10 +12,8 @@ Works with the free, open-source [ArtCraft](https://github.com/storytold) apps (
 | `export-qa` | Is this export ready for Shorts / TikTok / Reels / YouTube? Finds and fixes size, fps, length, codec and audio problems | `creator-skills export-qa` |
 | `loudness-qa` | Is the sound too quiet, too loud or clipping? Checks LUFS, true peak and loudness range, and can make a normalized copy | `creator-skills loudness-qa` |
 | `subtitle-cutting` | Are the captions easy to read on a phone? Checks line length, lines, reading speed and timing, rewraps long cues, and burns captions into the video | `creator-skills subtitles-qa`, `creator-skills burn-in` |
-
 | `shorts-vertical` | Turn a 16:9 video into a 9:16 Short / TikTok / Reel: crops where you point it, scales to the platform size, then checks the result | `creator-skills vertical` |
-
-Next: `highlight-reel`.
+| `highlight-reel` | Join the best moments of a long video into one short clip from a list of time ranges, then check the result | `creator-skills reel` |
 
 ## Install
 

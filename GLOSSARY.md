@@ -10,3 +10,5 @@
 - **Fixture**: a tiny media file the tests generate with FFmpeg (testsrc, sine). Never real footage.
 - **Backend**: what does the work: ArtCraft (first) or FFmpeg (fallback).
 - **CropPlan**: one fixed crop box (source pixels) plus the output size, used to turn a landscape clip into a vertical one. **Focus**: where the crop sits across the frame, 0 = left edge, 1 = right edge. Also called: reframe.
+- **Segment**: one time range (start, end in seconds) of a source video. **CutList**: the segments of one source, in the order the reel plays them. Also called: range, cut list file, EDL.
+- **Reel**: one clip made by joining the segments of a cut list. Also called: highlight reel, supercut.
