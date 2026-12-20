@@ -13,7 +13,9 @@ Works with the free, open-source [ArtCraft](https://github.com/storytold) apps (
 | `loudness-qa` | Is the sound too quiet, too loud or clipping? Checks LUFS, true peak and loudness range, and can make a normalized copy | `creator-skills loudness-qa` |
 | `subtitle-cutting` | Are the captions easy to read on a phone? Checks line length, lines, reading speed and timing, rewraps long cues, and burns captions into the video | `creator-skills subtitles-qa`, `creator-skills burn-in` |
 
-Next: `shorts-vertical`, `highlight-reel`.
+| `shorts-vertical` | Turn a 16:9 video into a 9:16 Short / TikTok / Reel: crops where you point it, scales to the platform size, then checks the result | `creator-skills vertical` |
+
+Next: `highlight-reel`.
 
 ## Install
 
