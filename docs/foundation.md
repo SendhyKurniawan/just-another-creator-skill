@@ -47,8 +47,8 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 
 | Feature | Modules | Status |
 |---|---|---|
-| artcraft (control) | adapters.artcraft, skills/artcraft | floor 1 |
-| export-qa | domain, core.export_qa, adapters.probe/specs/tools/artcraft, cli, skills/export-qa | floor 1 (next) |
+| artcraft (control) | adapters.artcraft, skills/artcraft | built |
+| export-qa | domain, core.export_qa, adapters.probe/specs/tools/artcraft, cli, skills/export-qa | built |
 | loudness-qa | + core.loudness_qa, adapters.audio | planned |
 | subtitle-cutting | + core.subtitles, adapters.render (burn-in) | planned |
 | shorts-vertical | + core.vertical, adapters.render; reuses check_export with a Shorts target | planned |
