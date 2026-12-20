@@ -35,6 +35,17 @@ class Captions:
 
 
 @dataclass(frozen=True)
+class CropPlan:
+    source: str
+    x: int
+    y: int
+    w: int
+    h: int
+    out_w: int
+    out_h: int
+
+
+@dataclass(frozen=True)
 class Target:
     name: str
     width: int

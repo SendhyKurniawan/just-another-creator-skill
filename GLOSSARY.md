@@ -9,3 +9,4 @@
 - **Finding**: one check result. **Report**: all findings for one file; passes only if all pass.
 - **Fixture**: a tiny media file the tests generate with FFmpeg (testsrc, sine). Never real footage.
 - **Backend**: what does the work: ArtCraft (first) or FFmpeg (fallback).
+- **CropPlan**: one fixed crop box (source pixels) plus the output size, used to turn a landscape clip into a vertical one. **Focus**: where the crop sits across the frame, 0 = left edge, 1 = right edge. Also called: reframe.
