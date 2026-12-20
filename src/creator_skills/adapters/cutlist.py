@@ -1,0 +1,36 @@
+import re
+from pathlib import Path
+
+from creator_skills.domain import CutList, Segment
+
+_NUM = re.compile(r"\d+(\.\d+)?")
+
+
+def _secs(word: str) -> float:
+    """80, 80.5, 1:20, 1:20.5 or 1:02:03 to seconds; ValueError for anything else."""
+    parts = word.split(":")
+    if len(parts) > 3 or not all(_NUM.fullmatch(p) for p in parts) or any("." in p for p in parts[:-1]):
+        raise ValueError(word)
+    nums = [float(p) for p in parts]
+    if any(v >= 60 for v in nums[1:]):
+        raise ValueError(word)
+    return sum(v * 60**i for i, v in enumerate(reversed(nums)))
+
+
+def read(path: Path, source: str) -> CutList:
+    """One `START END` range a line, seconds or [h:]mm:ss[.ms]; `#` starts a comment. ValueError names the line."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    segments = []
+    for n, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        words = line.split("#", 1)[0].split()
+        if not words:
+            continue
+        try:
+            start, end = map(_secs, words)
+        except ValueError:
+            raise ValueError(
+                f"{path.name} line {n}: want 'START END' like '80 95.5' or '1:20 1:35', got {line.strip()!r}"
+            ) from None
+        segments.append(Segment(round(start, 3), round(end, 3)))
+    return CutList(source, tuple(segments))
