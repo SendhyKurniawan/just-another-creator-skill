@@ -6,9 +6,10 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from creator_skills.adapters import artcraft, audio, captions, probe, render, specs, tools
+from creator_skills.adapters import artcraft, audio, captions, cutlist, probe, render, specs, tools
 from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
+from creator_skills.core.reel import check_cutlist
 from creator_skills.core.subtitles import fix, lint
 from creator_skills.core.vertical import crop_plan
 
@@ -48,6 +49,15 @@ def _vertical(a: argparse.Namespace) -> tuple[dict, int]:
     return {**asdict(report), "passed": report.passed, "crop": crop}, 0 if report.passed else 1
 
 
+def _reel(a: argparse.Namespace) -> tuple[dict, int]:
+    t = specs.target(a.target)
+    cuts = cutlist.read(Path(a.cuts), a.video)
+    report = check_cutlist(cuts, probe.probe(Path(a.video)), t)
+    if report.passed:
+        report = check_export(probe.probe(render.cut(cuts, Path(a.out))), t)
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
 def _probe(a: argparse.Namespace) -> tuple[dict, int]:
     return asdict(probe.probe(Path(a.file))), 0
 
@@ -67,6 +77,7 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_loudness": bool(found["ffmpeg"]),
         "can_burn_in": bool(found["filmcraft-cli"] or found["ffmpeg"]),
         "can_reframe": bool(found["filmcraft-cli"] or found["ffmpeg"]),
+        "can_cut": bool(found["filmcraft-cli"] or found["ffmpeg"]),
     }, 0 if can_probe else 2
 
 
@@ -98,6 +109,14 @@ def _parser() -> argparse.ArgumentParser:
     ve.add_argument("--out", required=True)
     ve.add_argument("--focus", type=float, default=0.5, help="where the crop sits: 0 left edge, 1 right edge")
     ve.set_defaults(run=_vertical)
+    re_ = sub.add_parser("reel", help="join time ranges of a video into one clip, then check it")
+    re_.add_argument("video")
+    re_.add_argument(
+        "--cuts", required=True, help="text file, one 'START END' range a line (80 95.5 or 1:20 1:35)"
+    )
+    re_.add_argument("--target", required=True, help="see: creator-skills targets")
+    re_.add_argument("--out", required=True)
+    re_.set_defaults(run=_reel)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)

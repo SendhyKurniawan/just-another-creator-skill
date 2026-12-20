@@ -107,3 +107,40 @@ def test_vertical_bad_focus_exits_2(capsys, clips, tmp_path):
         "2",
     )
     assert (code, out["error"]) == (2, "ValueError")
+
+
+def test_reel_joins_ranges_into_passing_short(capsys, clips, tmp_path):
+    cuts, out_file = tmp_path / "cuts.txt", tmp_path / "reel.mp4"
+    cuts.write_text("# two bits\n0 0.8\n1.0 1.8\n", encoding="utf-8")
+    code, out = run(
+        capsys,
+        "reel",
+        str(clips["good"]),
+        "--cuts",
+        str(cuts),
+        "--target",
+        "youtube-shorts",
+        "--out",
+        str(out_file),
+    )
+    assert (code, out["passed"]) == (0, True)
+    assert out["file"] == str(out_file.resolve())
+
+
+def test_reel_bad_list_fails_before_render(capsys, clips, tmp_path):
+    cuts, out_file = tmp_path / "cuts.txt", tmp_path / "reel.mp4"
+    cuts.write_text("0 1.5\n1.0 1.8\n", encoding="utf-8")
+    code, out = run(
+        capsys,
+        "reel",
+        str(clips["good"]),
+        "--cuts",
+        str(cuts),
+        "--target",
+        "youtube-shorts",
+        "--out",
+        str(out_file),
+    )
+    assert (code, out["passed"]) == (1, False)
+    assert {f["check"] for f in out["findings"] if not f["ok"]} == {"order"}
+    assert not out_file.exists()
