@@ -1,0 +1,28 @@
+{
+  "_about": "Delivery targets. Sizes and lengths from each platform's upload help pages; loudness window is common practice (about -14 LUFS), not a platform rule. Fix wrong values with a source link in the PR.",
+  "youtube-shorts": {
+    "width": 1080, "height": 1920, "max_duration_s": 180,
+    "fps": [23.976, 24, 25, 29.97, 30, 50, 59.94, 60],
+    "video_codecs": ["h264", "hevc", "vp9", "av1"], "audio_codecs": ["aac", "opus"], "audio_required": true
+  },
+  "tiktok": {
+    "width": 1080, "height": 1920, "max_duration_s": 600,
+    "fps": [23.976, 24, 25, 29.97, 30, 50, 59.94, 60],
+    "video_codecs": ["h264", "hevc"], "audio_codecs": ["aac"], "audio_required": true
+  },
+  "instagram-reels": {
+    "width": 1080, "height": 1920, "max_duration_s": 180,
+    "fps": [23.976, 24, 25, 29.97, 30, 50, 59.94, 60],
+    "video_codecs": ["h264", "hevc"], "audio_codecs": ["aac"], "audio_required": true
+  },
+  "youtube-1080p": {
+    "width": 1920, "height": 1080, "max_duration_s": null,
+    "fps": [23.976, 24, 25, 29.97, 30, 50, 59.94, 60],
+    "video_codecs": ["h264", "hevc", "vp9", "av1"], "audio_codecs": ["aac", "opus"], "audio_required": true
+  },
+  "youtube-4k": {
+    "width": 3840, "height": 2160, "max_duration_s": null,
+    "fps": [23.976, 24, 25, 29.97, 30, 50, 59.94, 60],
+    "video_codecs": ["h264", "hevc", "vp9", "av1"], "audio_codecs": ["aac", "opus"], "audio_required": true
+  }
+}
