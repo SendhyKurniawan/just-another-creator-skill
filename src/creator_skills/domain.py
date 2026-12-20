@@ -83,3 +83,15 @@ class Report:
     @property
     def passed(self) -> bool:
         return all(f.ok for f in self.findings)
+
+
+@dataclass(frozen=True)
+class Segment:
+    start_s: float
+    end_s: float
+
+
+@dataclass(frozen=True)
+class CutList:
+    source: str
+    segments: tuple[Segment, ...]
