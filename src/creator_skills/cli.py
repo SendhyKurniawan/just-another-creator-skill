@@ -6,9 +6,10 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from creator_skills.adapters import artcraft, audio, probe, specs, tools
+from creator_skills.adapters import artcraft, audio, captions, probe, render, specs, tools
 from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
+from creator_skills.core.subtitles import fix, lint
 
 
 def _export_qa(a: argparse.Namespace) -> tuple[dict, int]:
@@ -21,6 +22,19 @@ def _loudness_qa(a: argparse.Namespace) -> tuple[dict, int]:
     path = audio.normalize(Path(a.file), t, Path(a.fix)) if a.fix else Path(a.file)
     report = check_loudness(audio.measure(path), t)
     return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _subtitles_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    t = specs.target(a.target)
+    caps = captions.read(Path(a.file))
+    if a.fix:
+        caps = captions.read(captions.write(fix(caps, t), Path(a.fix)))
+    report = lint(caps, t)
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _burn_in(a: argparse.Namespace) -> tuple[dict, int]:
+    return {"file": str(render.burn_in(Path(a.video), Path(a.srt), Path(a.out)))}, 0
 
 
 def _probe(a: argparse.Namespace) -> tuple[dict, int]:
@@ -40,6 +54,7 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "tools": paths,
         "can_probe": can_probe,
         "can_loudness": bool(found["ffmpeg"]),
+        "can_burn_in": bool(found["filmcraft-cli"] or found["ffmpeg"]),
     }, 0 if can_probe else 2
 
 
@@ -55,6 +70,16 @@ def _parser() -> argparse.ArgumentParser:
     lq.add_argument("--target", required=True, help="see: creator-skills targets")
     lq.add_argument("--fix", metavar="OUT", help="write a normalized copy to OUT, then check that copy")
     lq.set_defaults(run=_loudness_qa)
+    sq = sub.add_parser("subtitles-qa", help="check an SRT file (line length, lines, reading speed, timing)")
+    sq.add_argument("file")
+    sq.add_argument("--target", required=True, help="see: creator-skills targets")
+    sq.add_argument("--fix", metavar="OUT", help="write a rewrapped, split copy to OUT, then check that copy")
+    sq.set_defaults(run=_subtitles_qa)
+    bi = sub.add_parser("burn-in", help="draw an SRT into the video (FilmCraft first, ffmpeg fallback)")
+    bi.add_argument("video")
+    bi.add_argument("srt")
+    bi.add_argument("--out", required=True)
+    bi.set_defaults(run=_burn_in)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)
@@ -67,7 +92,7 @@ def main(argv: list[str] | None = None) -> int:
     args = _parser().parse_args(argv)
     try:
         out, code = args.run(args)
-    except (tools.ToolMissing, tools.ToolFailed, FileNotFoundError, KeyError) as e:
+    except (tools.ToolMissing, tools.ToolFailed, FileNotFoundError, KeyError, ValueError) as e:
         out, code = {"error": type(e).__name__, "message": str(e).strip("'\"")}, 2
     print(json.dumps(out))
     return code

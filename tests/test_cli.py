@@ -53,3 +53,32 @@ def test_loudness_qa_fails_quiet_clip_then_fix_passes(capsys, clips, tmp_path):
 def test_loudness_qa_no_audio_exits_2(capsys, clips):
     code, out = run(capsys, "loudness-qa", str(clips["noaudio"]), "--target", "tiktok")
     assert code == 2 and "audio track" in out["message"]
+
+
+LONG_SRT = "1\n00:00:00,000 --> 00:00:09,000\n" + " ".join(["word"] * 24) + "\n"
+
+
+def test_subtitles_qa_fails_long_cue_then_fix_passes(capsys, tmp_path):
+    srt = tmp_path / "long.srt"
+    srt.write_text(LONG_SRT, encoding="utf-8")
+    code, out = run(capsys, "subtitles-qa", str(srt), "--target", "tiktok")
+    assert code == 1 and {f["check"] for f in out["findings"] if not f["ok"]} == {"line_length", "duration"}
+    fixed = tmp_path / "fixed.srt"
+    code, out = run(capsys, "subtitles-qa", str(srt), "--target", "tiktok", "--fix", str(fixed))
+    assert (code, out["passed"], out["file"]) == (0, True, str(fixed))
+
+
+def test_subtitles_qa_broken_file_exits_2(capsys, tmp_path):
+    srt = tmp_path / "bad.srt"
+    srt.write_text("1\nnot a time\nHi\n", encoding="utf-8")
+    code, out = run(capsys, "subtitles-qa", str(srt), "--target", "tiktok")
+    assert code == 2 and "cue 1" in out["message"]
+
+
+def test_burn_in_output_still_passes_delivery(capsys, clips, tmp_path):
+    srt = tmp_path / "a.srt"
+    srt.write_text("1\n00:00:00,200 --> 00:00:01,500\nHello\n", encoding="utf-8")
+    out_file = tmp_path / "burned.mp4"
+    code, out = run(capsys, "burn-in", str(clips["good"]), str(srt), "--out", str(out_file))
+    assert (code, out["file"]) == (0, str(out_file.resolve()))
+    assert run(capsys, "export-qa", str(out_file), "--target", "tiktok")[0] == 0
