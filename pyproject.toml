@@ -1,0 +1,30 @@
+[project]
+name = "creator-skills"
+version = "0.1.0"
+description = "Tested agent skills for creator work: ArtCraft first, FFmpeg fallback."
+readme = "README.md"
+authors = [{ name = "SendhyKurniawan" }]
+license = "MIT"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+creator-skills = "creator_skills.cli:main"
+
+[build-system]
+requires = ["uv_build>=0.9.18,<0.10.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.8",
+    "static-ffmpeg>=3.0",
+]
+
+[tool.ruff]
+target-version = "py311"
+line-length = 110
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
