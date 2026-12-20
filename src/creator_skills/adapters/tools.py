@@ -24,7 +24,7 @@ def find(name: str) -> Path | None:
     return Path(found) if found else None
 
 
-def run(exe: Path, *args: str, timeout: float = 600) -> str:
+def run(exe: Path, *args: str, timeout: float = 600, stderr: bool = False) -> str:
     try:
         r = subprocess.run(
             [str(exe), *args],
@@ -41,4 +41,4 @@ def run(exe: Path, *args: str, timeout: float = 600) -> str:
         raise ToolFailed(
             f"{exe.name} {' '.join(args[:2])} exit {r.returncode}: {(r.stderr or r.stdout).strip()[-500:]}"
         )
-    return r.stdout
+    return r.stderr if stderr else r.stdout

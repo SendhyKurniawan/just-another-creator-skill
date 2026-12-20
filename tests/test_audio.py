@@ -1,0 +1,44 @@
+import subprocess
+
+import pytest
+
+from conftest import FFMPEG
+from creator_skills.adapters import audio, specs, tools
+from creator_skills.core.loudness_qa import check_loudness
+
+
+@pytest.fixture(scope="module")
+def hot(tmp_path_factory):
+    out = tmp_path_factory.mktemp("audio") / "hot.wav"
+    src = "sine=frequency=1000:sample_rate=48000,volume=20dB"
+    subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", src, "-t", "3", str(out)], check=True)
+    return out
+
+
+def test_measure_reads_the_sine(clips):
+    info = audio.measure(clips["good"])
+    assert -24 < info.integrated_lufs < -18 and info.true_peak_db < -10
+
+
+def test_quiet_clip_fixed_to_pass(clips, tmp_path):
+    t = specs.target("tiktok")
+    assert not check_loudness(audio.measure(clips["good"]), t).passed
+    fixed = audio.normalize(clips["good"], t, tmp_path / "fixed.mp4")
+    assert check_loudness(audio.measure(fixed), t).passed
+
+
+def test_hot_wav_fails_peak_then_fixes(hot, tmp_path):
+    t = specs.target("youtube-shorts")
+    failed = {f.check for f in check_loudness(audio.measure(hot), t).findings if not f.ok}
+    assert "true_peak" in failed
+    assert check_loudness(audio.measure(audio.normalize(hot, t, tmp_path / "hot.m4a")), t).passed
+
+
+def test_no_audio_is_a_clear_failure(clips):
+    with pytest.raises(tools.ToolFailed):
+        audio.measure(clips["noaudio"])
+
+
+def test_silence_is_floored_not_inf():
+    log = '{\n"input_i" : "-inf",\n"input_tp" : "-inf",\n"input_lra" : "0.00",\n"input_thresh" : "-70.00"\n}'
+    assert audio.parse_loudnorm(log)["input_i"] == audio.FLOOR_DB
