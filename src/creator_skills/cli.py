@@ -6,12 +6,20 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from creator_skills.adapters import artcraft, probe, specs, tools
+from creator_skills.adapters import artcraft, audio, probe, specs, tools
 from creator_skills.core.export_qa import check_export
+from creator_skills.core.loudness_qa import check_loudness
 
 
 def _export_qa(a: argparse.Namespace) -> tuple[dict, int]:
     report = check_export(probe.probe(Path(a.file)), specs.target(a.target))
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _loudness_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    t = specs.target(a.target)
+    path = audio.normalize(Path(a.file), t, Path(a.fix)) if a.fix else Path(a.file)
+    report = check_loudness(audio.measure(path), t)
     return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
 
 
@@ -28,7 +36,11 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
     found |= {name: tools.find(name) for name in ("ffmpeg", "ffprobe")}
     paths = {k: str(v) if v else None for k, v in found.items()}
     can_probe = bool(found["filmcraft-cli"] or found["ffprobe"])
-    return {"tools": paths, "can_probe": can_probe}, 0 if can_probe else 2
+    return {
+        "tools": paths,
+        "can_probe": can_probe,
+        "can_loudness": bool(found["ffmpeg"]),
+    }, 0 if can_probe else 2
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -38,6 +50,11 @@ def _parser() -> argparse.ArgumentParser:
     qa.add_argument("file")
     qa.add_argument("--target", required=True, help="see: creator-skills targets")
     qa.set_defaults(run=_export_qa)
+    lq = sub.add_parser("loudness-qa", help="check loudness (LUFS, true peak, LRA) against a platform target")
+    lq.add_argument("file")
+    lq.add_argument("--target", required=True, help="see: creator-skills targets")
+    lq.add_argument("--fix", metavar="OUT", help="write a normalized copy to OUT, then check that copy")
+    lq.set_defaults(run=_loudness_qa)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)

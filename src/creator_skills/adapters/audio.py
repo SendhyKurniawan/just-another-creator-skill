@@ -29,20 +29,26 @@ def parse_loudnorm(log: str) -> dict[str, float]:
 def _stats(path: Path) -> dict[str, float]:
     if not path.is_file():
         raise FileNotFoundError(path)
-    log = tools.run(
-        _ffmpeg(),
-        "-hide_banner",
-        "-nostats",
-        "-i",
-        str(path),
-        "-vn",
-        "-af",
-        "loudnorm=print_format=json",
-        "-f",
-        "null",
-        "-",
-        stderr=True,
-    )
+    try:
+        log = tools.run(
+            _ffmpeg(),
+            "-hide_banner",
+            "-nostats",
+            "-i",
+            str(path),
+            "-map",
+            "0:a:0",
+            "-af",
+            "loudnorm=print_format=json",
+            "-f",
+            "null",
+            "-",
+            stderr=True,
+        )
+    except tools.ToolFailed as e:
+        if "matches no streams" in str(e):
+            raise tools.ToolFailed(f"{path.name} has no audio track") from e
+        raise
     return parse_loudnorm(log)
 
 

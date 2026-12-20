@@ -39,3 +39,17 @@ def test_every_target_loads():
 def test_doctor_reports_backends(capsys):
     code, out = run(capsys, "doctor")
     assert code == 0 and out["tools"]["ffprobe"]
+
+
+def test_loudness_qa_fails_quiet_clip_then_fix_passes(capsys, clips, tmp_path):
+    code, out = run(capsys, "loudness-qa", str(clips["good"]), "--target", "tiktok")
+    assert code == 1 and [f["check"] for f in out["findings"] if not f["ok"]] == ["loudness"]
+    fixed = tmp_path / "fixed.mp4"
+    code, out = run(capsys, "loudness-qa", str(clips["good"]), "--target", "tiktok", "--fix", str(fixed))
+    assert (code, out["passed"], out["file"]) == (0, True, str(fixed))
+    assert run(capsys, "export-qa", str(fixed), "--target", "tiktok")[0] == 0
+
+
+def test_loudness_qa_no_audio_exits_2(capsys, clips):
+    code, out = run(capsys, "loudness-qa", str(clips["noaudio"]), "--target", "tiktok")
+    assert code == 2 and "audio track" in out["message"]
