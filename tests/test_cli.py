@@ -82,3 +82,28 @@ def test_burn_in_output_still_passes_delivery(capsys, clips, tmp_path):
     code, out = run(capsys, "burn-in", str(clips["good"]), str(srt), "--out", str(out_file))
     assert (code, out["file"]) == (0, str(out_file.resolve()))
     assert run(capsys, "export-qa", str(out_file), "--target", "tiktok")[0] == 0
+
+
+def test_vertical_turns_landscape_into_passing_short(capsys, clips, tmp_path):
+    out_file = tmp_path / "short.mp4"
+    code, out = run(
+        capsys, "vertical", str(clips["landscape"]), "--target", "youtube-shorts", "--out", str(out_file)
+    )
+    assert (code, out["passed"]) == (0, True)
+    assert out["file"] == str(out_file.resolve())
+    assert out["crop"] == {"x": 656, "y": 0, "w": 608, "h": 1080}
+
+
+def test_vertical_bad_focus_exits_2(capsys, clips, tmp_path):
+    code, out = run(
+        capsys,
+        "vertical",
+        str(clips["landscape"]),
+        "--target",
+        "youtube-shorts",
+        "--out",
+        str(tmp_path / "x.mp4"),
+        "--focus",
+        "2",
+    )
+    assert (code, out["error"]) == (2, "ValueError")

@@ -10,6 +10,7 @@ from creator_skills.adapters import artcraft, audio, captions, probe, render, sp
 from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
 from creator_skills.core.subtitles import fix, lint
+from creator_skills.core.vertical import crop_plan
 
 
 def _export_qa(a: argparse.Namespace) -> tuple[dict, int]:
@@ -37,6 +38,16 @@ def _burn_in(a: argparse.Namespace) -> tuple[dict, int]:
     return {"file": str(render.burn_in(Path(a.video), Path(a.srt), Path(a.out)))}, 0
 
 
+def _vertical(a: argparse.Namespace) -> tuple[dict, int]:
+    if not 0 <= a.focus <= 1:
+        raise ValueError(f"--focus must be 0 to 1, got {a.focus}")
+    t = specs.target(a.target)
+    plan = crop_plan(probe.probe(Path(a.video)), t, focus_x=a.focus)
+    report = check_export(probe.probe(render.reframe(plan, Path(a.out))), t)
+    crop = {"x": plan.x, "y": plan.y, "w": plan.w, "h": plan.h}
+    return {**asdict(report), "passed": report.passed, "crop": crop}, 0 if report.passed else 1
+
+
 def _probe(a: argparse.Namespace) -> tuple[dict, int]:
     return asdict(probe.probe(Path(a.file))), 0
 
@@ -55,6 +66,7 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_probe": can_probe,
         "can_loudness": bool(found["ffmpeg"]),
         "can_burn_in": bool(found["filmcraft-cli"] or found["ffmpeg"]),
+        "can_reframe": bool(found["filmcraft-cli"] or found["ffmpeg"]),
     }, 0 if can_probe else 2
 
 
@@ -80,6 +92,12 @@ def _parser() -> argparse.ArgumentParser:
     bi.add_argument("srt")
     bi.add_argument("--out", required=True)
     bi.set_defaults(run=_burn_in)
+    ve = sub.add_parser("vertical", help="crop a video to the target's shape and size, then check it")
+    ve.add_argument("video")
+    ve.add_argument("--target", required=True, help="see: creator-skills targets")
+    ve.add_argument("--out", required=True)
+    ve.add_argument("--focus", type=float, default=0.5, help="where the crop sits: 0 left edge, 1 right edge")
+    ve.set_defaults(run=_vertical)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)
