@@ -14,6 +14,14 @@ class MediaInfo:
 
 
 @dataclass(frozen=True)
+class LoudnessInfo:
+    path: str
+    integrated_lufs: float
+    true_peak_db: float
+    lra: float
+
+
+@dataclass(frozen=True)
 class Target:
     name: str
     width: int
