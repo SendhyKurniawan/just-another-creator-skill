@@ -14,3 +14,4 @@
 - **Segment**: one time range (start, end in seconds) of a source video. **CutList**: the segments of one source, in the order the reel plays them. Also called: range, cut list file, EDL.
 - **Reel**: one clip made by joining the segments of a cut list. Also called: highlight reel, supercut.
 - **Pause**: a stretch of audio quieter than a noise level (dB) for at least a minimum time. It is a `Segment`. **Keep**: the silence left on each side of a cut pause so words are not clipped. Also called: silence, dead air.
+- **Stem**: one part of a mix as its own audio file (the voice alone, the music alone). **Levels**: the loudness (RMS dB) of each 0.1 s window of a stem. **Ducking**: the music getting quieter while someone speaks, then coming back up in the pauses. Also called: sidechain, auto-duck.
