@@ -6,7 +6,7 @@ Status: proposed (2026-12-21)
 Measure four clean-up problems with ffmpeg only (no AI, ADR 0003), fix them with FilmCraft first and ffmpeg second (ADR 0002), then measure again and prove the fix.
 
 **Domain** (appended to `domain.py`):
-- `AudioHealth(path: str, noise_floor_db: float, speech_db: float, hum_hz: int | None, hum_db: float, clipped_samples: int, dc_offset: float)`. `noise_floor_db`: mean RMS (dBFS) of the quietest 10% of 100 ms windows. `speech_db`: mean RMS of the loudest 10% of windows. `hum_hz`: 50 or 60 when a mains tone stands out, else `None`; `hum_db`: how far that tone sits above its neighbouring bands (0.0 when none). `clipped_samples`: samples stuck at the peak when the peak is at or above -0.1 dBFS, else 0. `dc_offset`: mean sample value (-1..1). Silence is floored at -90 dB (as `FLOOR_DB` in ADR 0004's loudness reader, here -90 because a noise floor is far below -70).
+- `AudioHealth(path: str, noise_floor_db: float, speech_db: float, hum_hz: int | None, hum_db: float, clipped_samples: int, dc_offset: float)`. `noise_floor_db`: mean RMS (dBFS) of the quietest 10% of 100 ms windows. `speech_db`: mean RMS of the loudest 10% of windows. `hum_hz`: 50 or 60 when a mains tone stands out, else `None`; `hum_db`: how far that tone sits above its neighbouring bands (0.0 when none). `clipped_samples`: samples stuck at the peak when the peak is at or above -0.1 dBFS, else 0. `dc_offset`: mean sample value (-1..1). Silence is floored at -90 dB (a new `NOISE_FLOOR_DB` constant in `adapters.audio`).
 - `FixPlan(denoise: bool, noise_floor_db: float, hum_hz: int | None, remove_dc: bool, dc_offset: float)`.
 
 **Adapters**
@@ -17,7 +17,7 @@ Measure four clean-up problems with ffmpeg only (no AI, ADR 0003), fix them with
 **Core** (`core/cleanup.py`, pure):
 - `check_health(h: AudioHealth, max_floor_db: float = -50.0, max_hum_db: float = 10.0) -> Report`: four findings: noise floor at or below `max_floor_db`; no hum (`hum_db` below `max_hum_db`); `clipped_samples == 0`; `abs(dc_offset) <= 0.01`. Each failing finding carries a fix hint. The clipping hint says "re-record at lower gain"; clipping is reported, never auto-fixed.
 - `plan_fix(h: AudioHealth, max_floor_db: float = -50.0, max_hum_db: float = 10.0) -> FixPlan`: turns the failing findings into a plan.
-- `check_fix(before: AudioHealth, after: AudioHealth, min_drop_db: float = 6.0, max_speech_loss_db: float = 3.0) -> Report`: findings: noise floor dropped by at least `min_drop_db` (skipped as ok when the plan did not denoise: the CLI passes `denoised`); speech level lost at most `max_speech_loss_db`; hum gone when it was there; DC gone when it was there.
+- `check_fix(before: AudioHealth, after: AudioHealth, plan: FixPlan, min_drop_db: float = 6.0, max_speech_loss_db: float = 3.0) -> Report`: findings: noise floor dropped by at least `min_drop_db` (only when `plan.denoise`); speech level lost at most `max_speech_loss_db`; hum gone when `plan.hum_hz`; DC gone when `plan.remove_dc`.
 
 **CLI**
 - `audio-qa FILE [--max-floor -50] [--max-hum 10] [--fix OUT]`: measure, `check_health`. With `--fix OUT`: `plan_fix`, `render.clean_audio`, measure OUT, print `check_fix`. Output is JSON like `loudness-qa`: `Report` plus `passed`, `before`, and `after` when fixed. Exit 0 pass, 1 fail, 2 bad input. Clipping alone never gets a `--fix` (nothing to do); it stays a failing finding.
