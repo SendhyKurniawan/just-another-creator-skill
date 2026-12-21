@@ -24,12 +24,13 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | core | `creator_skills.core.subtitles` | caption rules | `lint(caps: Captions, target: Target) -> Report`, `split(cue: Cue, max_chars: int) -> list[Cue]`, `fix(caps: Captions, target: Target) -> Captions` | wrapping, time sharing on split |
 | core | `creator_skills.core.vertical` | crop maths | `crop_plan(info: MediaInfo, target: Target, focus: Sequence[tuple[float, float]] = ((0.0, 0.5),)) -> CropPlan` | aspect fit, clamping, even sizes, key checks |
 | core | `creator_skills.core.chapters` | YouTube chapter rules | `check_chapters(chapters: list[Chapter], info: MediaInfo) -> Report` | rule numbers |
+| core | `creator_skills.core.silence` | pause rules | `keep_segments(silences: list[Segment], info: MediaInfo, keep_s: float = 0.15) -> CutList`, `check_pauses(silences: list[Segment], info: MediaInfo, max_pause_s: float) -> Report` | padding, longest pause |
 | core | `creator_skills.core.reel` | cut list rules | `check_cutlist(cuts: CutList, info: MediaInfo, target: Target) -> Report` | order, bounds, min length, total length |
 | adapters | `creator_skills.adapters.artcraft` | the ArtCraft app registry (install dirs, CLI names, ports, MCP args for FilmCraft, PhotoCraft, VectorCraft, EffectCraft) remade from Vinciux99/artcraft-claude-skills (MIT) | `cli(app: str) -> Path \| None`, `run(app: str, *args) -> str` (raises `ToolMissing`) | per-OS paths, ports |
 | adapters | `creator_skills.adapters.tools` | finding non-ArtCraft binaries (ffmpeg, ffprobe) | `find(name: str) -> Path \| None` (env `CREATOR_SKILLS_<NAME>`, then PATH), `run(exe, *args, stderr=False) -> str` | OS paths |
 | adapters | `creator_skills.adapters.probe` | reading media | `probe(path: Path) -> MediaInfo` (FilmCraft `probe` first, ffprobe fallback; raises `ToolMissing` if neither) | both JSON shapes |
 | adapters | `creator_skills.adapters.specs` | platform data | `target(name: str) -> Target`, `names() -> list[str]` | JSON file |
-| adapters | `creator_skills.adapters.audio` | loudness I/O | `measure(path) -> LoudnessInfo`, `normalize(path, target, out) -> Path` (ffmpeg loudnorm, two-pass linear) | ffmpeg filters, log parsing |
+| adapters | `creator_skills.adapters.audio` | loudness I/O | `measure(path) -> LoudnessInfo`, `normalize(path, target, out) -> Path` (ffmpeg loudnorm, two-pass linear), `silences(path, noise_db=-35.0, min_s=0.5) -> list[Segment]` (ffmpeg silencedetect) | ffmpeg filters, log parsing |
 | adapters | `creator_skills.adapters.captions` | caption files | `read(path) -> Captions`, `write(caps, out) -> Path` (SRT) | SRT format |
 | adapters | `creator_skills.adapters.chapters` | chapter list files | `read(path) -> list[Chapter]`, `write(chapters, out) -> Path` | description format |
 | adapters | `creator_skills.adapters.cutlist` | cut list files | `read(path, source) -> CutList` (one `START END` a line), `read_focus(path) -> list[tuple[float, float]]` (one `TIME FOCUS` a line) | time formats |
@@ -55,6 +56,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0007 One fixed crop a clip: CropPlan, `core.vertical.crop_plan`, `render.reframe` (rejected: general render plan; subject tracking; moving crops).
 - 0010 Chapters: Chapter, `core.chapters.check_chapters`, `adapters.chapters` (rejected: FilmCraft project markers; metadata chapters; a target).
 - 0009 Moving crop from focus keys: CropKey, CropPlan.keys, `crop_plan(focus=...)`, `cutlist.read_focus`, keyframed reframe (rejected: automatic tracking; a second plan type; eased motion).
+- 0011 Silence cut: `audio.silences`, `core.silence`, reuse `render.cut` (rejected: FilmCraft transcript route in CLI; filler words in CLI; a target; a Silence type).
 - 0008 Cut lists: CutList, `adapters.cutlist`, `core.reel.check_cutlist(cuts, info, target)`, `render.cut` (rejected: several sources; transitions; automatic highlight picking; reordering).
 
 ## Feature map
@@ -69,6 +71,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | crop tracking | domain CropKey/CropPlan, core.vertical, adapters.cutlist (read_focus), adapters.render (reframe), cli `vertical --track`, skills/shorts-vertical | built |
 | highlight-reel | + domain Segment/CutList, core.reel, adapters.cutlist, adapters.render (cut), cli `reel`, skills/highlight-reel; reuses check_export | built |
 | chapters-qa | + domain Chapter, core.chapters, adapters.chapters, cli `chapters-qa`, skills/chapters-qa; reuses probe | built |
+| silence-cut | core.silence, adapters.audio (silences), adapters.render (cut), cli `silence-cut`, `silence-qa`, skills/silence-cut | building |
 | design skills | later: adapters.playwright, core.layout checks | later |
 
 ## Load test (2026-12-20)
@@ -84,3 +87,4 @@ No interface above has to change for these; each adds a module. Passes.
 - 2026-12-21 recheck: highlight-reel needed Segment/CutList, a cut list reader, a target on check_cutlist and a render call. Added by ADR 0008, approved by owner.
 - 2026-12-21 recheck: crop tracking needed a moving crop. CropPlan gets keys by ADR 0009, approved by owner.
 - 2026-12-21: chapters-qa needs a Chapter type, a reader and a rule module. Added by ADR 0010, approved by owner.
+- 2026-12-21: silence-cut needs a silence reader and pause rules; reuses Segment, CutList, render.cut. Added by ADR 0011, approved by owner.
