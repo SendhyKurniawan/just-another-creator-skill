@@ -6,3 +6,9 @@ dist/
 .private_terms
 .claude/settings.local.json
 notes.md
+
+# why: this repo is agent skills, so its Claude setup is shared (overrides a global ignore)
+!CLAUDE.md
+!.claude/
+.claude/settings.local.json
+.claude/worktrees/
