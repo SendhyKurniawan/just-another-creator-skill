@@ -1,6 +1,6 @@
 # Stream scenes kit: stinger, loop scene and alert checks (core.stream_scenes, adapters.frames.seam, adapters.alpha.coverage, adapters.effects.stinger/scene/alert)
 
-Status: proposed (2026-12-21, stream-graphics-designer)
+Status: accepted (2026-12-21, COO)
 
 Builds on ADR 0018 (accepted, being built): `AlphaInfo`, `Box`, `adapters.alpha.probe/box`, `adapters.effects.build_template/render_template/lower_third`. Their signatures are used as given. This ADR only adds new functions and types.
 
