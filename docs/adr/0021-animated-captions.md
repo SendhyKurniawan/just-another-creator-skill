@@ -1,6 +1,6 @@
 # Animated captions: Word, core.animated_captions, adapters.animate, EffectCraft cue clips
 
-Status: proposed (2026-12-21)
+Status: accepted (2026-12-21, COO)
 
 ## Facts checked
 Run on this machine, 2026-12-21, `effectcraft-cli` 0.26.0 at `C:/Program Files/EffectCraft/`, ffmpeg 9.0.2 (full build, has libass). Builds on ADR 0006 (Cue, Captions, SRT read/write, `burn_in`) and ADR 0018 (AlphaInfo, Box, `adapters.alpha.probe/box`, `adapters.effects.build_template/render_template`), used as given. ffmpeg is not on PATH in every shell here; `CREATOR_SKILLS_FFMPEG` fixed it.
@@ -24,22 +24,25 @@ Run on this machine, 2026-12-21, `effectcraft-cli` 0.26.0 at `C:/Program Files/E
 - `core.animated_captions` (pure):
   - `SAFE`, `GAP_S = 0.2`.
   - `words(cue: Cue) -> list[Word]`: the char-weighted split above.
-  - `to_ass(caps: Captions, size: tuple[int, int], style: str) -> str`: the ASS text. `style` is `karaoke` (`\kf` colour sweep per word on the word times) or `pop` (each word hidden until its start, then `\t` scale 70 to 115 to 100 percent in 0.15 s). Margins come from `SAFE`. Font name is a field in the style block (Arial; shortcut).
-  - `check_animated(caps: Captions, size: tuple[int, int], mid: Sequence[Box | None], gap: Sequence[Box | None]) -> Report`. Findings `visible` (every `mid` not None), `safe` (every `mid` inside `SAFE` of `size`), `lingers` (every `gap` is None). Each names the worst cue and has a fix hint. `mid[i]` is the box at the middle of cue i; `gap[i]` the box in the middle of the gap after cue i (None entries for gaps of 0.2 s or less are skipped by the caller).
+  - `to_ass(caps: Captions, size: tuple[int, int], style: str) -> str`: the ASS text. `style` is `karaoke` (`\kf` colour sweep per word on the word times) or `pop` (each word hidden until its start, then `\t` scale 70 to 115 to 100 percent in 0.15 s). Margins come from `SAFE` (bottom margin has 1.5% of the width added so the outline stays inside). Font name is a field in the style block (Arial; shortcut).
+  - `check_animated(caps: Captions, size: tuple[int, int], mid: Sequence[Box | None], gap: Sequence[Box | None]) -> Report`. Findings `visible` (every `mid` not None), `safe` (every `mid` inside `SAFE` of `size`), `lingers` (every `gap` is None), `overlap` (cue windows). Also `safe_box(size)`, `mid_times(caps)` and `gap_times(caps) -> list[tuple[int, float]]` (cue index and middle time of each gap over `GAP_S`; `gap` is aligned with it). Each names the worst cue and has a fix hint. `mid[i]` is the box at the middle of cue i; `gap[i]` the box in the middle of the gap after cue i (None entries for gaps of 0.2 s or less are skipped by the caller).
 - `adapters.alpha` gains one function (ADR 0018 stays as given): `diff_box(video: Path, base: Path, at_s: float) -> Box | None`, the bbox of pixels that differ between a burned video and its source at one time (`blend=difference`, `bbox`). For an alpha clip the CLI keeps using `box`.
 - `adapters.animate` (new, all I/O):
-  - `burn(video: Path, caps: Captions, out: Path, style: str) -> Path`: writes the ASS to a temp dir (plain name, as `burn_in` does), runs the ffmpeg `ass` filter, `libx264`. Proven filter path.
-  - `overlay(caps: Captions, out: Path, size: tuple[int, int], style: str = "pop", backends: tuple[str, ...] = ("effectcraft",)) -> Path`: alpha clip. EffectCraft route: build the cue template once (`effects.build_template` cannot make it, because the layer is made, not taken from a built-in: this adapter writes its own `run --commands` file and runs it with `artcraft.run`, then uses `effects.render_template` per cue with `{"Text": cue text}`), render one ProRes 4444 clip per cue, then one ffmpeg call places every clip at its cue start over a clear base (`itsoffset`, `overlay`, `prores_ks 4444`). Backend list has only `effectcraft` until the ASS alpha path is proven (floor 0).
+  - `burn(video: Path, ass_text: str, out: Path) -> Path` (adapters cannot import core, so the CLI passes `to_ass(...)` text in): writes the ASS to a temp dir (plain name, as `burn_in` does), runs the ffmpeg `ass` filter, `libx264`. Proven filter path.
+  - `overlay(caps: Captions, out: Path, size: tuple[int, int], safe: Box, style: str = "pop") -> Path` (the CLI passes `safe_box(size)`): alpha clip. EffectCraft route: build the cue template once (`effects.build_template` cannot make it, because the layer is made, not taken from a built-in: this adapter writes its own `run --commands` file and runs it with `artcraft.run`, then uses `effects.render_template` per cue with `{"Text": cue text}`), render one ProRes 4444 clip per cue, then one ffmpeg call places every clip at its cue start over a clear base (`itsoffset`, `overlay`, `prores_ks 4444`). There is no ffmpeg alpha route (COO ruling): without EffectCraft `overlay` raises `ToolMissing` with a hint to use `burn`. Past about 20 cues it may be slow (`shortcut:` comment in code, no chunking).
   - Style limit of the EffectCraft route: only `pop` (preset `bounceInWords`, about 1 s of pop from the cue start, not on word times). `karaoke` and exact word times are ASS only, so only on `burn`. `overlay` with `karaoke` raises `ValueError` with that message.
 - CLI, appended to `cli.py`:
   - `captions-animate SRT --target NAME --out OUT [--video V] [--style pop|karaoke]`: lint the SRT first (`core.subtitles.lint`, fail exit 1), then with `--video` `burn`, without `overlay` at 1080x1920. Then QA as below. Exit 1 on any failed finding.
   - `captions-animate-qa FILE SRT [--base VIDEO]`: `probe`; for each cue `alpha.box` (clip) or `alpha.diff_box` with `--base` (burned) at mid-time and gap-middle; `check_animated`. Exit 0 pass, 1 fail, 2 bad input. Size comes from `probe`.
-  - `doctor` gains `can_animated_captions` (ffmpeg with libass for `burn`; EffectCraft for `overlay`).
+  - `doctor` gains `can_animated_captions` (ffmpeg for `burn`) and `can_animated_overlay` (EffectCraft too).
 - Skill `skills/animated-captions`: what works for 9:16 (3 to 5 words on screen, one line or two, big, strong outline, above the bottom quarter), the two commands, which route for which output (burned: Shorts upload; alpha clip: drop on top in any editor), the word-timing guess and how to fix it (split the cue), the safe-zone caveat. Reuses `subtitle-cutting` for cutting and `artcraft` for the app.
 - CI: ffmpeg only. Generated 1080x1920 gray base clip and a hand-made SRT; `burn` then `diff_box`: every cue visible, inside `SAFE`; a cue too far down fails `safe`; a clip with a cue left out fails `visible`; a cue that lingers into a gap fails `lingers`. `to_ass` and `words` are string and number tests. EffectCraft route: stub CLI (env override) that records its arguments, as in ADR 0018; the real engine is a manual `verify-creator-skills` step. No AI.
 
+## Exception to ADR 0002 (COO, 2026-12-21)
+Like ADR 0016, this skill has no ArtCraft-first/ffmpeg-fallback pair. `burn` is ffmpeg ASS only (karaoke and pop, word times exact to the split); the alpha `overlay` is EffectCraft only (pop only). Neither backend can do the other's job, so a fallback would change the output. Reasons are in the facts above.
+
 ## Rejected
-- ASS for the alpha clip now: libass wrote no alpha on a transparent base (checked above); the black/white matte trick is unproven. It is floor 0 to try, not a promise.
+- ASS or any ffmpeg route for the alpha clip: libass wrote no alpha on a transparent base (checked above); the black/white matte trick was unreliable. Dropped (COO ruling), not a floor.
 - EffectCraft for karaoke or exact word times: the only text presets are fixed-time; a keyframed range selector might do it but is untried and large. Not in v1.
 - Word times from audio (speech alignment): needs a model; no AI in CI, and a new dependency. An SRT with one word per cue gives exact times already.
 - Adding word times to `Cue` or `Captions`: changes two accepted types for one skill; `Word` is derived on demand.
@@ -57,7 +60,6 @@ Additive: one type, one core module, one new adapter module, one new function in
 
 ## Floors for phase 2
 Start after ADR 0018 merges.
-0. Spike, no commit of product code: can the black/white matte make a good ASS alpha clip? If yes, add `ass` to `overlay` backends and keep `karaoke` there too; if not, leave this ADR as written.
 1. Domain `Word`; `core.animated_captions` (`words`, `to_ass`, `check_animated`), tests first.
 2. `adapters.alpha.diff_box` with generated base and burned fixtures.
 3. `adapters.animate.burn` on real ffmpeg (fixture check: visible, safe).

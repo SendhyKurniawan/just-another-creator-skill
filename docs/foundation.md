@@ -15,6 +15,7 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 - **Segment**: start_s, end_s. **CutList**: source + segments, in play order (ADR 0008).
 - **ArtKind**: name, width, height (None = any), minimum size, max bytes, formats, safe box fractions, exact width flag; loaded from `channel_art.json` (ADR 0020).
 - **Levels**: path, step_s, rms_db per window of a stem (ADR 0013).
+- **Word**: text, start_s, end_s (ADR 0021; derived from a Cue, not stored on it).
 - **AlphaInfo**: path, codec, pix_fmt, has_alpha (what a file claims). **Box**: x0, y0, x1, y1 pixels, edges inclusive (ADR 0018).
 
 ## Modules (layers import only downward)
@@ -46,8 +47,11 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | adapters | `creator_skills.adapters.render` (outro) | appending an outro | `outro(video, out, seconds) -> Path` (ffmpeg only, ADR 0016) | matte and concat graph |
 | core | `creator_skills.core.channel_art` | channel art rules | `check_art(info: ImageInfo, kind: ArtKind) -> Report`, `crop_box(width, height, kind, focus=0.5)`, `output_size(box, kind)`, `safe_box(width, height, kind)` | ratio, minimum, safe fractions |
 | adapters | `creator_skills.adapters.channel_art` | channel art data | `load_kinds() -> dict[str, ArtKind]` (building reuses `thumbnail.build`) | JSON file |
+| core | `creator_skills.core.animated_captions` | animated caption rules | `words(cue) -> list[Word]`, `to_ass(caps, size, style) -> str`, `check_animated(caps, size, mid, gap) -> Report`, `safe_box`, `mid_times`, `gap_times` | word-time split, ASS text, safe zone, visible/safe/lingers/overlap |
 | core | `creator_skills.core.lower_third` | lower third rules | `check_lower_third(info, alpha: AlphaInfo, first: Box \| None, shown: Box \| None, plate: Box \| None) -> Report`, `check_batch(rows, infos) -> Report`, `parse_rows(text) -> list[tuple[str, str]]` | alpha truth, safe area, fit, CSV |
 | adapters | `creator_skills.adapters.alpha` | reading alpha | `probe(path) -> AlphaInfo`, `box(path, at_s) -> Box \| None` (ffprobe, ffmpeg alphaextract+bbox; libvpx for VP9; ADR 0018) | pixel formats, decoder choice, log parsing |
+| adapters | (alpha) | | `diff_box(video, base, at_s) -> Box \| None` (ADR 0021) | blend difference, bbox |
+| adapters | `creator_skills.adapters.animate` | animated caption files | `burn(video, ass_text, out) -> Path` (ffmpeg ASS), `overlay(caps, out, size, safe, style) -> Path` (EffectCraft cue clips + ffmpeg placement; ADR 0021, exception to 0002) | libass call, cue template, placement graph |
 | adapters | `creator_skills.adapters.effects` | shared EffectCraft render | `build_template(builtin, drop, out) -> Path`, `render_template(template, values, out, fmt="prores") -> Path`, `lower_third(name, title, out, fmt="prores", backends=...) -> Path` (EffectCraft first, ffmpeg fallback; ADR 0018) | run scripts, render flags, fallback graph |
 | features | `creator_skills.cli` | the command line | `creator-skills <skill> ...` prints ONE JSON line, exit 0 pass / 1 fail / 2 tool missing | argparse |
 | skills | `skills/artcraft/SKILL.md` | HOW to drive ArtCraft: setup, MCP connect, live vs headless, ground rules, troubleshooting (remade, compact, credited) | text | — |
@@ -73,6 +77,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0009 Moving crop from focus keys: CropKey, CropPlan.keys, `crop_plan(focus=...)`, `cutlist.read_focus`, keyframed reframe (rejected: automatic tracking; a second plan type; eased motion).
 - 0011 Silence cut: `audio.silences`, `core.silence`, reuse `render.cut` (rejected: FilmCraft transcript route in CLI; filler words in CLI; a target; a Silence type).
 - 0016 End screen and outro: Slot/SlotStats, `core.end_screen`, `adapters.frames`, `render.outro` (rejected: EffectCraft adapter function; custom slots; scene detection for the outro start; a target) — accepted.
+- 0021 Animated captions: Word, `core.animated_captions`, `adapters.animate` (burn = ffmpeg ASS, overlay = EffectCraft pop only), `alpha.diff_box` (exception to 0002; rejected: ffmpeg alpha route, word times from audio, word times on Cue) — accepted.
 - 0018 Lower thirds and the shared EffectCraft render adapter: AlphaInfo/Box, `core.lower_third`, `adapters.alpha`, `adapters.effects` (rejected: shipping a template file; trusting pix_fmt for alpha; extending MediaInfo; FilmCraft for alpha) — accepted.
 - 0014 Audio clean-up QA: `AudioHealth`, `FixPlan`, `audio.health`/`audio.clean`, `core.cleanup`, `render.clean_audio` (rejected: FFT in Python; auto declip; sibilance/echo checks; a target; AI denoise).
 - 0013 Music ducking QA: Levels, `core.ducking`, `audio.levels`/`duck`, two stems in (rejected: mixed-file input, which needs AI; FilmCraft generateDucking in the CLI).
@@ -97,6 +102,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | audio-cleanup-qa | domain AudioHealth/FixPlan, core.cleanup, adapters.audio (health, clean), adapters.render (clean_audio), cli `cleanup-qa`, skills/audio-cleanup-qa | built |
 | music-ducking-qa | domain Levels, core.ducking, adapters.audio (levels, duck), adapters.probe, cli `ducking-qa`, `duck`, skills/music-ducking-qa | built |
 | channel-art | domain ArtKind, data/channel_art.json, core.channel_art, adapters.channel_art, adapters.thumbnail (build), cli `channel-art-qa`, `channel-art`, skills/channel-art (ADR 0020) | built |
+| animated-captions | domain Word, core.animated_captions, adapters.animate, adapters.alpha (diff_box), adapters.effects (render_template), cli `captions-animate`, `captions-animate-qa`, skills/animated-captions; reuses core.subtitles.lint | built |
 | design skills | later: adapters.playwright, core.layout checks | later |
 | thumbnail-pack | core.thumbnail, adapters.thumbnail (build), adapters.image, cli `thumbnail-qa`, `thumbnail`, skills/thumbnail-pack (ADR 0015); PhotoCraft first, ffmpeg fallback | built |
 
