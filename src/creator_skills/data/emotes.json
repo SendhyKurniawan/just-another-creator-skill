@@ -1,0 +1,5 @@
+{
+  "_about": "Emote and badge sets. Sizes and byte limits are third-party figures (Twitch help pages could not be read, Creator Camp does not list them) and are UNCONFIRMED. Fix with an official link in the PR.",
+  "twitch-emote": {"sizes": [112, 56, 28], "max_bytes": 1048576},
+  "twitch-badge": {"sizes": [72, 36, 18], "max_bytes": 25600}
+}

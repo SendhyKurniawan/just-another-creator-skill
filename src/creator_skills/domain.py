@@ -117,3 +117,10 @@ class ImageInfo:
     format: str
     has_alpha: bool
     size_bytes: int
+
+
+@dataclass(frozen=True)
+class EmoteKind:
+    name: str
+    sizes: tuple[int, ...]
+    max_bytes: int

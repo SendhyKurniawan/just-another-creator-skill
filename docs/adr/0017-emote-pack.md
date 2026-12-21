@@ -1,6 +1,6 @@
 # Emote pack: one square image to a spec-correct emote or badge set
 
-Status: proposed
+Status: accepted (2026-12-21, COO, emote cap changed to 1 MB)
 
 ## Spec facts (checked 2026-12-21)
 - Official pages could not confirm a single number. https://www.twitch.tv/creatorcamp/en/paths/establish-your-brand/personal-branding only mentions emotes in passing (it does NOT state sizes or 25 KB, so the earlier research note was wrong on that). https://help.twitch.tv/s/article/emote-guidelines and https://help.twitch.tv/s/article/subscriber-badge-guide render only a loading shell to a fetcher (not readable here).
@@ -10,7 +10,7 @@ Status: proposed
 - YouTube membership emoji and Discord emoji: no official page read, no numbers. NOT included.
 
 ## Decision
-- Data, not code, holds the numbers: `src/creator_skills/data/emotes.json`, kinds `twitch-emote` (sizes 112, 56, 28) and `twitch-badge` (72, 36, 18), each with `max_bytes: 25600`. 25 KB is the strict end of the conflict: a file under it passes under either rule. The file notes that the figure is unconfirmed and to fix it with an official link.
+- Data, not code, holds the numbers: `src/creator_skills/data/emotes.json`, kinds `twitch-emote` (sizes 112, 56, 28) and `twitch-badge` (72, 36, 18), `twitch-emote` with `max_bytes: 1048576` (1 MB, the figure most sources agree on; 25 KB was rejected as too strict, it fails art Twitch accepts) and `twitch-badge` with `max_bytes: 25600` (25 KB, commonly cited for sub badges). Both are flagged unconfirmed in the file and the skill; fix with an official link.
 - Domain, appended at the end of `domain.py`: `EmoteKind(name: str, sizes: tuple[int, ...], max_bytes: int)`.
 - `core/emote.py` (pure): `kinds() -> dict[str, EmoteKind]` is NOT here (data loading is adapter work); core has
   - `check_set(infos: dict[int, ImageInfo], kind: EmoteKind) -> Report`: one finding per check: `sizes` (exactly the kind's sizes present), `square` (each width == height == its size), `png` (format png), `alpha` (has_alpha on each), `bytes` (each size_bytes <= max_bytes, fix hint "reduce colours or simplify the art"). `Report.target` is the kind name.
@@ -31,4 +31,4 @@ Status: proposed
 - Changing `probe` to read palette alpha: not needed (see Decision).
 
 ## Consequences
-Additive: one type, one data file, one core module, one adapter module, two commands, one skill. No existing interface changes. Risk: the 25 KB cap may be stricter than Twitch's real rule; art that fails it can still be accepted by Twitch. Owner should confirm the figure from the creator dashboard upload screen.
+Additive: one type, one data file, one core module, one adapter module, two commands, one skill. No existing interface changes. Risk: both caps are third-party figures; confirm from the creator dashboard upload screen.
