@@ -43,9 +43,9 @@ def _vertical(a: argparse.Namespace) -> tuple[dict, int]:
     if not 0 <= a.focus <= 1:
         raise ValueError(f"--focus must be 0 to 1, got {a.focus}")
     t = specs.target(a.target)
-    plan = crop_plan(probe.probe(Path(a.video)), t, focus_x=a.focus)
+    plan = crop_plan(probe.probe(Path(a.video)), t, [(0.0, a.focus)])
     report = check_export(probe.probe(render.reframe(plan, Path(a.out))), t)
-    crop = {"x": plan.x, "y": plan.y, "w": plan.w, "h": plan.h}
+    crop = {"x": plan.keys[0].x, "y": plan.keys[0].y, "w": plan.w, "h": plan.h}
     return {**asdict(report), "passed": report.passed, "crop": crop}, 0 if report.passed else 1
 
 

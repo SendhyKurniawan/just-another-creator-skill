@@ -5,7 +5,7 @@ from conftest import FFMPEG
 
 from creator_skills.adapters import artcraft, probe, render, specs
 from creator_skills.core.vertical import crop_plan
-from creator_skills.domain import CropPlan, CutList, Segment
+from creator_skills.domain import CropKey, CropPlan, CutList, Segment
 
 BACKENDS = [
     "ffmpeg",
@@ -86,7 +86,7 @@ def _colour(video, x: int, y: int) -> str:
     ("focus", "left", "right"), [(0.0, "red", "red"), (1.0, "blue", "blue"), (0.5, "red", "blue")]
 )
 def test_reframe_crops_where_the_plan_says(red_blue, tmp_path, backend, focus, left, right):
-    plan = crop_plan(probe.probe(red_blue), specs.target("youtube-shorts"), focus_x=focus)
+    plan = crop_plan(probe.probe(red_blue), specs.target("youtube-shorts"), [(0.0, focus)])
     out = render.reframe(plan, tmp_path / "v.mp4", backends=(backend,))
     info = probe.probe(out)
     assert (info.width, info.height) == (1080, 1920)
@@ -95,7 +95,7 @@ def test_reframe_crops_where_the_plan_says(red_blue, tmp_path, backend, focus, l
 
 
 def test_reframe_missing_source_raises(tmp_path):
-    plan = CropPlan(str(tmp_path / "nope.mp4"), 0, 0, 608, 1080, 1080, 1920)
+    plan = CropPlan(str(tmp_path / "nope.mp4"), 608, 1080, 1080, 1920, (CropKey(0.0, 0, 0),))
     with pytest.raises(FileNotFoundError):
         render.reframe(plan, tmp_path / "out.mp4")
 

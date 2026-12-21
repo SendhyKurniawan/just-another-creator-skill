@@ -35,14 +35,20 @@ class Captions:
 
 
 @dataclass(frozen=True)
-class CropPlan:
-    source: str
+class CropKey:
+    t_s: float
     x: int
     y: int
+
+
+@dataclass(frozen=True)
+class CropPlan:
+    source: str
     w: int
     h: int
     out_w: int
     out_h: int
+    keys: tuple[CropKey, ...]
 
 
 @dataclass(frozen=True)

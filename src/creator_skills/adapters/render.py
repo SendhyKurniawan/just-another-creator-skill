@@ -69,10 +69,11 @@ def _reframe_filmcraft(plan: CropPlan, video: Path, out: Path, work: Path) -> No
     src = probe.probe(video)
     sw, sh = src.width or plan.w, src.height or plan.h
     s = plan.out_w / plan.w
+    k = plan.keys[0]
     # why: Motion places the source centre at `position`; shift it so the crop box centre lands on the frame centre
     pos = [
-        plan.out_w / 2 - (plan.x + plan.w / 2 - sw / 2) * s,
-        plan.out_h / 2 - (plan.y + plan.h / 2 - sh / 2) * s,
+        plan.out_w / 2 - (k.x + plan.w / 2 - sw / 2) * s,
+        plan.out_h / 2 - (k.y + plan.h / 2 - sh / 2) * s,
     ]
     # why: a fresh headless project gives the imported clip id 1 and its video track item id 6
     steps = [
@@ -92,7 +93,7 @@ def _reframe_ffmpeg(plan: CropPlan, video: Path, out: Path) -> None:
     exe = tools.find("ffmpeg")
     if exe is None:
         raise tools.ToolMissing("ffmpeg not found; install FFmpeg or set CREATOR_SKILLS_FFMPEG")
-    vf = f"crop={plan.w}:{plan.h}:{plan.x}:{plan.y},scale={plan.out_w}:{plan.out_h},setsar=1"
+    vf = f"crop={plan.w}:{plan.h}:{plan.keys[0].x}:{plan.keys[0].y},scale={plan.out_w}:{plan.out_h},setsar=1"
     tools.run(
         exe,
         *("-v", "error", "-y", "-i", str(video), "-vf", vf),
