@@ -99,3 +99,20 @@ def voices(tmp_path_factory) -> dict[str, Path]:
         "clipped": _voice(d / "clipped.wav", gain_db=40),
         "dc": _voice(d / "dc.wav", dc=0.05),
     }
+
+
+def _stem(out: Path, freq: int, volume: str) -> Path:
+    # why: a tone with a volume expression stands in for a voice or music stem
+    tone = f"sine=frequency={freq}:sample_rate=48000,volume='{volume}':eval=frame"
+    subprocess.run([FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", tone, "-t", "6", str(out)], check=True)
+    return out
+
+
+@pytest.fixture(scope="session")
+def stems(tmp_path_factory) -> dict[str, Path]:
+    d = tmp_path_factory.mktemp("stems")
+    return {
+        "voice": _stem(d / "voice.wav", 440, "if(between(t,2,4),0,1)"),
+        "ducked": _stem(d / "ducked.wav", 220, "if(between(t,2,4),0.5,0.1)"),
+        "flat": _stem(d / "flat.wav", 220, "0.5"),
+    }

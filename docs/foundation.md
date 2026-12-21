@@ -13,6 +13,7 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 - **CropPlan**: source, crop size w/h (source pixels), out_w/out_h, keys: CropKey(t_s, x, y) in time order; one key = fixed crop, straight-line moves between keys (ADR 0007, 0009).
 - **Chapter**: start_s, title (ADR 0010).
 - **Segment**: start_s, end_s. **CutList**: source + segments, in play order (ADR 0008).
+- **Levels**: path, step_s, rms_db per window of a stem (ADR 0013).
 
 ## Modules (layers import only downward)
 
@@ -26,6 +27,8 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | core | `creator_skills.core.chapters` | YouTube chapter rules | `check_chapters(chapters: list[Chapter], info: MediaInfo) -> Report` | rule numbers |
 | core | `creator_skills.core.silence` | pause rules | `keep_segments(silences: list[Segment], info: MediaInfo, keep_s: float = 0.15) -> CutList`, `check_pauses(silences: list[Segment], info: MediaInfo, max_pause_s: float) -> Report` | padding, longest pause |
 | core | `creator_skills.core.reel` | cut list rules | `check_cutlist(cuts: CutList, info: MediaInfo, target: Target) -> Report` | order, bounds, min length, total length |
+| core | `creator_skills.core.ducking` | music-under-voice rules | `check_ducking(voice: Levels, music: Levels, min_gap_db=10.0, min_recover_db=6.0, gate_db=-45.0, min_gap_s=1.0) -> Report` | speech gate, power means, gap finding |
+| adapters | `creator_skills.adapters.audio` (ducking) | stem levels, ducking | `levels(path, step_s=0.1) -> Levels`, `duck(voice, music, out, ratio=8.0) -> Path` (ffmpeg astats, sidechaincompress) | filter graphs, log parsing |
 | adapters | `creator_skills.adapters.artcraft` | the ArtCraft app registry (install dirs, CLI names, ports, MCP args for FilmCraft, PhotoCraft, VectorCraft, EffectCraft) remade from Vinciux99/artcraft-claude-skills (MIT) | `cli(app: str) -> Path \| None`, `run(app: str, *args) -> str` (raises `ToolMissing`) | per-OS paths, ports |
 | adapters | `creator_skills.adapters.tools` | finding non-ArtCraft binaries (ffmpeg, ffprobe) | `find(name: str) -> Path \| None` (env `CREATOR_SKILLS_<NAME>`, then PATH), `run(exe, *args, stderr=False) -> str` | OS paths |
 | adapters | `creator_skills.adapters.probe` | reading media | `probe(path: Path) -> MediaInfo` (FilmCraft `probe` first, ffprobe fallback; raises `ToolMissing` if neither) | both JSON shapes |
@@ -64,6 +67,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0011 Silence cut: `audio.silences`, `core.silence`, reuse `render.cut` (rejected: FilmCraft transcript route in CLI; filler words in CLI; a target; a Silence type).
 - 0016 End screen and outro: Slot/SlotStats, `core.end_screen`, `adapters.frames`, `render.outro` (rejected: EffectCraft adapter function; custom slots; scene detection for the outro start; a target) — accepted.
 - 0014 Audio clean-up QA: `AudioHealth`, `FixPlan`, `audio.health`/`audio.clean`, `core.cleanup`, `render.clean_audio` (rejected: FFT in Python; auto declip; sibilance/echo checks; a target; AI denoise).
+- 0013 Music ducking QA: Levels, `core.ducking`, `audio.levels`/`duck`, two stems in (rejected: mixed-file input, which needs AI; FilmCraft generateDucking in the CLI).
 - 0008 Cut lists: CutList, `adapters.cutlist`, `core.reel.check_cutlist(cuts, info, target)`, `render.cut` (rejected: several sources; transitions; automatic highlight picking; reordering).
 
 ## Feature map
@@ -82,6 +86,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | emote-pack | domain.EmoteKind, data/emotes.json, core.emote, adapters.emotes, cli `emote-pack`, `emote-qa`, skills/emote-pack | built |
 | end-screen-and-outro-kit | domain Slot/SlotStats, core.end_screen, adapters.frames, adapters.render (outro), cli `end-screen-qa`, `end-screen-build`, skills/end-screen-and-outro-kit | built |
 | audio-cleanup-qa | domain AudioHealth/FixPlan, core.cleanup, adapters.audio (health, clean), adapters.render (clean_audio), cli `cleanup-qa`, skills/audio-cleanup-qa | built |
+| music-ducking-qa | domain Levels, core.ducking, adapters.audio (levels, duck), adapters.probe, cli `ducking-qa`, `duck`, skills/music-ducking-qa | built |
 | design skills | later: adapters.playwright, core.layout checks | later |
 | thumbnail-pack | core.thumbnail, adapters.thumbnail (build), adapters.image, cli `thumbnail-qa`, `thumbnail`, skills/thumbnail-pack (ADR 0015); PhotoCraft first, ffmpeg fallback | built |
 

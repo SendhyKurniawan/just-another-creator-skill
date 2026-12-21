@@ -159,3 +159,10 @@ class FixPlan:
     hum_hz: int | None
     remove_dc: bool
     dc_offset: float
+
+
+@dataclass(frozen=True)
+class Levels:
+    path: str
+    step_s: float
+    rms_db: tuple[float, ...]

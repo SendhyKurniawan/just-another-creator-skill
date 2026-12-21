@@ -2,8 +2,8 @@ import json
 import re
 from pathlib import Path
 
-from creator_skills.adapters import tools
-from creator_skills.domain import AudioHealth, FixPlan, LoudnessInfo, Segment, Target
+from creator_skills.adapters import probe, tools
+from creator_skills.domain import AudioHealth, FixPlan, Levels, LoudnessInfo, Segment, Target
 
 # why: EBU R128 absolute gate; ffmpeg says -inf for silence, which is not valid JSON on output
 FLOOR_DB = -70.0
@@ -224,5 +224,41 @@ def clean(path: Path, plan: FixPlan, out: Path) -> Path:
     tools.run(
         _ffmpeg(), "-v", "error", "-y", "-i", str(path), "-map", "0:v?", "-map", "0:a:0", "-c:v", "copy",
         *("-af", ",".join(filters) or "anull"), "-c:a", *codec, str(out),
+    )  # fmt: skip
+    return out
+
+
+def levels(path: Path, step_s: float = 0.1) -> Levels:
+    """RMS (dBFS) of each step_s window of the first audio track. Silence is floored at FLOOR_DB."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    rate = 16000  # why: coarse is enough for 0.1 s windows and keeps ffmpeg fast on long stems
+    af = (
+        f"aresample={rate},asetnsamples=n={round(step_s * rate)}:p=0,"
+        "astats=metadata=1:reset=1,ametadata=mode=print:key=lavfi.astats.Overall.RMS_level"
+    )
+    try:
+        log = tools.run(
+            _ffmpeg(), "-hide_banner", "-nostats", "-i", str(path), "-map", "0:a:0", "-af", af, "-f", "null", "-",
+            stderr=True,
+        )  # fmt: skip
+    except tools.ToolFailed as e:
+        if "matches no streams" in str(e):
+            raise tools.ToolFailed(f"{path.name} has no audio track") from e
+        raise
+    values = re.findall(r"lavfi\.astats\.Overall\.RMS_level=(\S+)", log)
+    return Levels(str(path), step_s, tuple(max(float(v), FLOOR_DB) for v in values))
+
+
+def duck(voice: Path, music: Path, out: Path, ratio: float = 8.0) -> Path:
+    """The music stem, compressed whenever the voice stem is loud (ffmpeg sidechaincompress)."""
+    for p in (voice, music):
+        if not p.is_file():
+            raise FileNotFoundError(p)
+    # why: sidechaincompress can drop the tail of a stem; pad both inputs and cut to the music's length
+    graph = f"[1:a:0]apad[m];[0:a:0]apad[v];[m][v]sidechaincompress=threshold=0.03:ratio={ratio}:attack=20:release=400[o]"
+    tools.run(
+        _ffmpeg(), "-v", "error", "-y", "-i", str(voice), "-i", str(music),
+        "-filter_complex", graph, "-map", "[o]", "-t", str(probe.probe(music).duration_s), str(out),
     )  # fmt: skip
     return out
