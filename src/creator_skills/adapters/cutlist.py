@@ -61,3 +61,10 @@ def write(cuts: CutList, path: Path) -> None:
     path.write_text(
         "".join(f"{round(s.start_s, 3)} {round(s.end_s, 3)}\n" for s in cuts.segments), encoding="utf-8"
     )
+
+
+def write_focus(keys: list[tuple[float, float]], path: Path) -> Path:
+    """One `TIME FOCUS` line a key, the format read_focus reads."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(f"{t:g} {f:g}\n" for t, f in keys), encoding="utf-8")
+    return path

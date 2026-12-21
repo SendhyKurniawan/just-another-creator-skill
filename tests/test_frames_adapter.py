@@ -53,3 +53,22 @@ def test_seam_seamless_vs_jump(loops):
     assert seam <= 2 * max(steady, 1.0)
     seam, steady = frames.seam(loops["jump"])
     assert seam > 2 * max(steady, 1.0)
+
+
+def test_motion_x_follows_a_moving_block(blocks):
+    samples = frames.motion_x(blocks["moving"], every_s=0.5)
+    assert [t for t, _ in samples][:3] == [0.0, 0.5, 1.0]
+    for t, x in samples:
+        if t < 5.5:
+            assert x is not None and abs(x - (t * 90 + 40) / 640) < 0.06
+
+
+def test_motion_x_is_none_when_nothing_moves(blocks):
+    assert all(x is None for _, x in frames.motion_x(blocks["still"], every_s=0.5))
+
+
+def test_motion_x_rejects_bad_input(blocks, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        frames.motion_x(tmp_path / "nope.mp4")
+    with pytest.raises(ValueError):
+        frames.motion_x(blocks["still"], every_s=0)

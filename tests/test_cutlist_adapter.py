@@ -50,3 +50,10 @@ def test_write_round_trips_through_read(tmp_path):
     cuts = CutList("v.mp4", (Segment(0.0, 2.5), Segment(3725.125, 3730.0)))
     cutlist.write(cuts, tmp_path / "c.txt")
     assert cutlist.read(tmp_path / "c.txt", "v.mp4") == cuts
+
+
+def test_write_focus_round_trips(tmp_path):
+    f = tmp_path / "out" / "track.txt"
+    keys = [(0.0, 0.2), (0.5, 0.35), (62.5, 0.8)]
+    assert cutlist.write_focus(keys, f) == f
+    assert cutlist.read_focus(f) == keys
