@@ -21,14 +21,17 @@ from creator_skills.adapters import (
     emotes,
     frames,
     image,
+    moments,
     probe,
     render,
     specs,
     thumbnail,
     tools,
+    transcript,
 )
 from creator_skills.core import animated_captions as anim
 from creator_skills.core import channel_art as art
+from creator_skills.core import moments as rules
 from creator_skills.core import stream_scenes as scenes
 from creator_skills.core.chapters import check_chapters
 from creator_skills.core.cleanup import check_fix, check_health, plan_fix
@@ -39,6 +42,7 @@ from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
 from creator_skills.core.lower_third import check_batch, check_lower_third, parse_rows
 from creator_skills.core.reel import check_cutlist
+from creator_skills.core.shape import shape_all
 from creator_skills.core.silence import check_pauses, keep_segments
 from creator_skills.core.subtitles import fix, lint
 from creator_skills.core.thumbnail import check_thumbnail, crop_box, output_size
@@ -88,10 +92,47 @@ def _vertical(a: argparse.Namespace) -> tuple[dict, int]:
 def _reel(a: argparse.Namespace) -> tuple[dict, int]:
     t = specs.target(a.target)
     cuts = cutlist.read(Path(a.cuts), a.video)
-    report = check_cutlist(cuts, probe.probe(Path(a.video)), t)
+    words = transcript.read(Path(a.transcript)) if a.transcript else None
+    report = check_cutlist(cuts, probe.probe(Path(a.video)), t, words)
     if report.passed:
         report = check_export(probe.probe(render.cut(cuts, Path(a.out))), t)
     return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _transcribe(a: argparse.Namespace) -> tuple[dict, int]:
+    video = Path(a.video)
+    words = transcript.generate(video, a.model, a.language)
+    transcript.write(Path(a.out), video.name, words)
+    return {"file": str(Path(a.out).resolve()), "words": len(words)}, 0
+
+
+def _moments(a: argparse.Namespace) -> tuple[dict, int]:
+    video = Path(a.video)
+    keywords = tuple(k for k in a.keywords.split(",") if k.strip())
+    found = rules.rank(
+        transcript.read(Path(a.transcript)), audio.levels(video), keywords, a.window, top=a.top
+    )
+    moments.write(Path(a.out), video.name, found)
+    return {"file": str(Path(a.out).resolve()), "moments": [asdict(m) for m in found]}, 0
+
+
+def _shape(a: argparse.Namespace) -> tuple[dict, int]:
+    picked = moments.read(Path(a.moments))
+    if a.pick:
+        wanted = [int(n) for n in a.pick.split(",")]
+        if not all(1 <= n <= len(picked) for n in wanted):
+            raise ValueError(f"--pick wants numbers 1 to {len(picked)}, got {a.pick}")
+        picked = [picked[n - 1] for n in wanted]
+    words = transcript.read(Path(a.transcript))
+    info = probe.probe(Path(a.video))
+    cuts = shape_all(picked, words, info, max_s=a.max)
+    cutlist.write(cuts, Path(a.out))
+    report = check_cutlist(cuts, info, specs.target(a.target), words)
+    return {
+        **asdict(report),
+        "passed": report.passed,
+        "cuts": str(Path(a.out).resolve()),
+    }, 0 if report.passed else 1
 
 
 def _chapters_qa(a: argparse.Namespace) -> tuple[dict, int]:
@@ -468,7 +509,31 @@ def _parser() -> argparse.ArgumentParser:
     )
     re_.add_argument("--target", required=True, help="see: creator-skills targets")
     re_.add_argument("--out", required=True)
+    re_.add_argument("--transcript", help="transcript file: also check that cuts start and end on sentences")
     re_.set_defaults(run=_reel)
+    tr = sub.add_parser("transcribe", help="speech to words with times, with FilmCraft (local whisper)")
+    tr.add_argument("video")
+    tr.add_argument("--out", required=True, help="transcript .json")
+    tr.add_argument("--model", default="whisper-base")
+    tr.add_argument("--language", default="auto", help="en or auto")
+    tr.set_defaults(run=_transcribe)
+    mo = sub.add_parser("moments", help="rank windows of a video by loudness, keywords and speech rate")
+    mo.add_argument("video")
+    mo.add_argument("--transcript", required=True)
+    mo.add_argument("--keywords", default="", help="comma list, e.g. wow,no way")
+    mo.add_argument("--window", type=float, default=8.0)
+    mo.add_argument("--top", type=int, default=10)
+    mo.add_argument("--out", required=True, help="moments .json, best first")
+    mo.set_defaults(run=_moments)
+    sh = sub.add_parser("shape", help="grow picked moments to whole sentences; write a cut list for reel")
+    sh.add_argument("video")
+    sh.add_argument("--transcript", required=True)
+    sh.add_argument("--moments", required=True)
+    sh.add_argument("--pick", help="moment numbers from the moments file, e.g. 1,3 (default: all)")
+    sh.add_argument("--max", type=float, default=60.0, help="longest range in seconds")
+    sh.add_argument("--target", default="youtube-shorts", help="see: creator-skills targets")
+    sh.add_argument("--out", required=True, help="cut list .txt for reel --cuts")
+    sh.set_defaults(run=_shape)
     cq = sub.add_parser("chapters-qa", help="check a YouTube chapter list against the video")
     cq.add_argument("file", help="text file, one 'TIME TITLE' a line (0:00 Intro)")
     cq.add_argument("--video", required=True)
