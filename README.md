@@ -22,7 +22,6 @@ Every skill comes with a check that measures the real file, with no AI in the ch
 
 ## Contents
 
-- [Why](#why)
 - [Quick start](#quick-start)
 - [Skills](#skills)
 - [The checker](#the-checker)
@@ -30,23 +29,6 @@ Every skill comes with a check that measures the real file, with no AI in the ch
 - [Develop](#develop)
 - [Star history](#star-history)
 - [Credits](#credits)
-
-## Why
-
-An AI agent can export a video, cut a Short or make an emote. It can't see whether the result is right: wrong size, too quiet, captions off screen, a file too big for Twitch. So each skill has two parts:
-
-1. **`skills/<name>/SKILL.md`**: what to make and what "good" means, written for the agent.
-2. **A `creator-skills` command**: measures the file against the platform's rules and prints one JSON line. The agent fixes things until the check passes.
-
-```mermaid
-flowchart LR
-  A[You ask the agent] --> B[Agent makes the file<br/>ArtCraft or FFmpeg]
-  B --> C{creator-skills check}
-  C -- pass --> D[Done]
-  C -- fail + fix hint --> B
-```
-
-The work runs in the free, open-source [ArtCraft](https://github.com/storytold) apps (FilmCraft, EffectCraft, PhotoCraft, VectorCraft). When they are not installed, FFmpeg does it.
 
 ## Quick start
 
@@ -144,12 +126,12 @@ Each command prints one JSON line. Exit code `0` = pass, `1` = fail, `2` = missi
 From checks to a creative editor: you give a video, you get finished, platform-ready videos back. You approve at checkpoints, or pass `--auto` and let the agent choose. Full plan: [`docs/roadmap.md`](docs/roadmap.md).
 
 ```mermaid
-flowchart TB
-  P0["<b>Phase 0 · done</b><br/>19 skills: checks and exact builds<br/>export, loudness, captions, vertical, reel,<br/>thumbnails, emotes, channel art, OBS kit"]
-  P1["<b>Phase 1 · done</b><br/>Understand the footage<br/>transcribe · moments · shape · track · scenes"]
-  P2["<b>Phase 2 · next</b><br/>The pipeline<br/>project folder + plan.json · make shorts · make reel<br/>checkpoints and --auto · style file · revise"]
-  P3["<b>Phase 3</b><br/>Creative picture and sound<br/>layout · zoom · transitions · beats · look<br/>sfx · music · overlay · b-roll · hook"]
-  P4["<b>Phase 4</b><br/>Package and learn<br/>best-frame thumbnails · pack all platforms<br/>meta-qa · learn-style · make talking-head / podcast-clips"]
+flowchart LR
+  P0["<b>Phase 0 · done</b><br/>19 skills:<br/>checks and builds"]
+  P1["<b>Phase 1 · done</b><br/>Understand<br/>the footage"]
+  P2["<b>Phase 2 · next</b><br/>The pipeline:<br/>plan, shorts, reel"]
+  P3["<b>Phase 3</b><br/>Creative picture<br/>and sound"]
+  P4["<b>Phase 4</b><br/>Package<br/>and learn"]
   P0 --> P1 --> P2 --> P3 --> P4
 
   classDef done fill:#1f6f43,stroke:#7ee2a8,color:#fff
@@ -160,12 +142,7 @@ flowchart TB
   class P3,P4 later
 ```
 
-```mermaid
-pie showData
-  title Commands built vs planned
-  "Built" : 40
-  "Planned" : 21
-```
+40 of 61 planned commands are built.
 
 Ideas and votes are welcome in [Issues](https://github.com/SendhyKurniawan/just-another-creator-skill/issues).
 
