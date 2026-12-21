@@ -1,0 +1,50 @@
+import json
+import re
+from pathlib import Path
+
+from creator_skills.adapters import tools
+from creator_skills.domain import AlphaInfo, Box
+
+_ALPHA_FMTS = {"rgba", "bgra", "argb", "abgr", "ya8"}
+_BBOX = re.compile(r"x1:(\d+) x2:(\d+) y1:(\d+) y2:(\d+)")
+# why: ffmpeg's own VP9 decoder drops the alpha side channel; only libvpx shows it
+_LIBVPX = {"vp8": "libvpx", "vp9": "libvpx-vp9"}
+
+
+def _need(name: str) -> Path:
+    exe = tools.find(name)
+    if exe is None:
+        raise tools.ToolMissing(f"{name} not found; install FFmpeg or set CREATOR_SKILLS_{name.upper()}")
+    return exe
+
+
+def _pix_alpha(pix_fmt: str | None) -> bool:
+    p = pix_fmt or ""
+    return p in _ALPHA_FMTS or p.startswith(("yuva", "gbrap", "ya16"))
+
+
+def probe(path: Path) -> AlphaInfo:
+    """What the file claims: pixel format, or the WebM alpha_mode tag for VP8/VP9."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    out = tools.run(_need("ffprobe"), "-v", "error", "-print_format", "json", "-show_streams", str(path))
+    video = next((s for s in json.loads(out).get("streams", []) if s.get("codec_type") == "video"), None)
+    if video is None:
+        raise tools.ToolFailed(f"no video stream in {path.name}")
+    pix_fmt, codec = video.get("pix_fmt"), video.get("codec_name")
+    tagged = codec in _LIBVPX and str(video.get("tags", {}).get("alpha_mode")) == "1"
+    return AlphaInfo(str(path), codec, pix_fmt, _pix_alpha(pix_fmt) or tagged)
+
+
+def box(path: Path, at_s: float) -> Box | None:
+    """Bounding box of the visible (non-clear) pixels in one frame, or None when the frame is clear."""
+    info = probe(path)
+    decoder = ("-c:v", _LIBVPX[info.codec]) if info.codec in _LIBVPX else ()
+    log = tools.run(
+        _need("ffmpeg"),
+        *("-v", "info", *decoder, "-ss", f"{at_s:g}", "-i", str(path)),
+        *("-frames:v", "1", "-vf", "alphaextract,bbox", "-f", "null", "-"),
+        stderr=True,
+    )
+    m = _BBOX.search(log)
+    return Box(int(m[1]), int(m[3]), int(m[2]), int(m[4])) if m else None

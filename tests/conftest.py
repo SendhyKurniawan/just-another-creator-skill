@@ -116,3 +116,40 @@ def stems(tmp_path_factory) -> dict[str, Path]:
         "ducked": _stem(d / "ducked.wav", 220, "if(between(t,2,4),0.5,0.1)"),
         "flat": _stem(d / "flat.wav", 220, "0.5"),
     }
+
+
+def alpha_clip(
+    out: Path, plate: tuple[int, int, int, int] | None, *, codec: str = "prores", claim_only=False
+):
+    """640x360 two second clip: clear, then a coloured plate (x, y, w, h) from 0.5 s. claim_only = alpha format but opaque."""
+    base = "color=c=black:s=640x360:r=10:d=2" if claim_only else "color=c=black@0:s=640x360:r=10:d=2"
+    fmt = {"prores": "yuva444p10le", "vp9": "yuva420p", "h264": "yuv420p"}[codec]
+    x, y, w, h = plate or (0, 0, 2, 2)
+    graph = f"[0][1]overlay={x}:{y}:enable='gte(t,0.5)':format=auto,format={fmt}"
+    if plate is None:
+        graph = f"[0]format={fmt}"
+    cmd = [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", f"{base},format={fmt}"]
+    cmd += ["-f", "lavfi", "-i", f"color=c=0x428bff:s={w}x{h}:r=10:d=2,format={fmt}"]
+    enc = {
+        "prores": ["-c:v", "prores_ks", "-profile:v", "4444"],
+        "vp9": ["-c:v", "libvpx-vp9"],
+        "h264": ["-c:v", "libx264"],
+    }
+    subprocess.run([*cmd, "-filter_complex", graph, *enc[codec], "-pix_fmt", fmt, str(out)], check=True)
+    return out
+
+
+@pytest.fixture(scope="session")
+def alpha_clips(tmp_path_factory) -> dict[str, Path]:
+    d = tmp_path_factory.mktemp("alpha")
+    made = {
+        "good": alpha_clip(d / "good.mov", (47, 262, 253, 50)),
+        "wide": alpha_clip(d / "wide.mov", (0, 262, 425, 50)),
+        "opaque": alpha_clip(d / "opaque.mov", (47, 262, 253, 50), claim_only=True),
+        "h264": alpha_clip(d / "plain.mp4", None, codec="h264"),
+    }
+    try:
+        made["webm"] = alpha_clip(d / "good.webm", (47, 262, 253, 50), codec="vp9")
+    except subprocess.CalledProcessError:
+        pass
+    return made
