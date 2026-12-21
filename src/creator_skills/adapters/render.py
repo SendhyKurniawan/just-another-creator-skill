@@ -4,8 +4,8 @@ import shutil
 import tempfile
 from pathlib import Path
 
-from creator_skills.adapters import artcraft, probe, tools
-from creator_skills.domain import CropPlan, CutList
+from creator_skills.adapters import artcraft, audio, probe, tools
+from creator_skills.domain import CropPlan, CutList, FixPlan
 
 BACKENDS = ("filmcraft", "ffmpeg")
 
@@ -208,5 +208,39 @@ def cut(cuts: CutList, out: Path, backends: tuple[str, ...] = BACKENDS) -> Path:
     jobs = {
         "filmcraft": lambda work: _cut_filmcraft(cuts, video, out, work),
         "ffmpeg": lambda work: _cut_ffmpeg(cuts, video, out),
+    }
+    return _first_working(jobs, out, backends)
+
+
+def _clean_filmcraft(video: Path, plan: FixPlan, out: Path, work: Path) -> None:
+    # why: essentialSound repair keys are the app's own clean-up; a fresh headless project gives the first imported clip id 1
+    repair: dict = {}
+    if plan.denoise:
+        repair |= {"repair.noise.on": True, "repair.noise.amount": 50}
+    if plan.hum_hz:
+        repair |= {"repair.humHz": plan.hum_hz}
+    if plan.remove_dc:
+        raise tools.ToolFailed("filmcraft has no DC offset repair")
+    steps = [
+        ("file.import", {"paths": [str(video)]}),
+        ("file.newSequenceFromClip", {"items": [1]}),
+        ("edit.selectAll", {}),
+        ("essentialSound.setType", {"type": "dialogue"}),
+        ("essentialSound.set", {"values": repair}),
+        ("file.exportMedia", {"path": str(out), "format": "wav" if out.suffix.lower() == ".wav" else "h264"}),
+    ]
+    script = work / "clean.jsonl"
+    script.write_text("\n".join(json.dumps({"id": i, "params": p}) for i, p in steps), encoding="utf-8")
+    artcraft.run("filmcraft", "run", str(script))
+
+
+def clean_audio(video: Path, plan: FixPlan, out: Path, backends: tuple[str, ...] = BACKENDS) -> Path:
+    """Repair the audio per the plan. First backend that works wins; ToolMissing only when none is installed."""
+    if not video.is_file():
+        raise FileNotFoundError(video)
+    video, out = video.resolve(), out.resolve()
+    jobs = {
+        "filmcraft": lambda work: _clean_filmcraft(video, plan, out, work),
+        "ffmpeg": lambda work: audio.clean(video, plan, out),
     }
     return _first_working(jobs, out, backends)
