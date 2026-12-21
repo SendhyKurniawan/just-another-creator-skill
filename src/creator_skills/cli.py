@@ -10,6 +10,7 @@ from creator_skills.adapters import (
     artcraft,
     audio,
     captions,
+    channel_art,
     chapters,
     cutlist,
     emotes,
@@ -21,6 +22,7 @@ from creator_skills.adapters import (
     thumbnail,
     tools,
 )
+from creator_skills.core import channel_art as art
 from creator_skills.core.chapters import check_chapters
 from creator_skills.core.cleanup import check_fix, check_health, plan_fix
 from creator_skills.core.ducking import check_ducking
@@ -199,6 +201,32 @@ def _thumbnail(a: argparse.Namespace) -> tuple[dict, int]:
     return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
 
 
+def _art_kind(name: str):
+    kinds = channel_art.load_kinds()
+    if name not in kinds:
+        raise KeyError(f"unknown kind {name!r}; known: {', '.join(sorted(kinds))}")
+    return kinds[name]
+
+
+def _art_report(path: Path, kind) -> tuple[dict, int]:
+    info = image.probe(path)
+    report = art.check_art(info, kind)
+    box = art.safe_box(info.width, info.height, kind)
+    return {**asdict(report), "passed": report.passed, "safe_box": box}, 0 if report.passed else 1
+
+
+def _channel_art_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    return _art_report(Path(a.file), _art_kind(a.kind))
+
+
+def _channel_art(a: argparse.Namespace) -> tuple[dict, int]:
+    kind, src, out = _art_kind(a.kind), Path(a.src), Path(a.out)
+    info = image.probe(src)
+    box = art.crop_box(info.width, info.height, kind, a.focus)
+    thumbnail.build(src, out, box, art.output_size(box, kind))
+    return _art_report(out, kind)
+
+
 def _cleanup_qa(a: argparse.Namespace) -> tuple[dict, int]:
     before = audio.health(Path(a.file))
     report = check_health(before, a.max_floor, a.max_hum)
@@ -315,6 +343,22 @@ def _parser() -> argparse.ArgumentParser:
     th.add_argument("--width", type=int, help="output width in px (default 1920 for video, 1080 otherwise)")
     th.add_argument("--focus", type=float, default=0.5, help="0..1: where the crop sits on the free axis")
     th.set_defaults(run=_thumbnail)
+    cq = sub.add_parser(
+        "channel-art-qa", help="check channel art: format, ratio, size, file size; prints the safe box"
+    )
+    cq.add_argument("file")
+    cq.add_argument(
+        "--kind", required=True, help="youtube-banner, twitch-banner, twitch-offline or twitch-panel"
+    )
+    cq.set_defaults(run=_channel_art_qa)
+    ca = sub.add_parser("channel-art", help="crop and scale an image into channel art, then check it")
+    ca.add_argument("src")
+    ca.add_argument(
+        "--kind", required=True, help="youtube-banner, twitch-banner, twitch-offline or twitch-panel"
+    )
+    ca.add_argument("--out", required=True, help="ends in .jpg or .png")
+    ca.add_argument("--focus", type=float, default=0.5, help="0..1: where the crop sits on the free axis")
+    ca.set_defaults(run=_channel_art)
     eq = sub.add_parser("end-screen-qa", help="check a video is ready for YouTube end screens")
     eq.add_argument("file")
     eq.add_argument("--outro-start", type=float, required=True, help="second where the outro begins")

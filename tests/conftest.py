@@ -85,6 +85,8 @@ def stills(tmp_path_factory) -> dict[str, Path]:
         "tiny": _still(d / "tiny.png", "320x180", "rgb24"),
         "wide": _still(d / "wide.png", "2000x800", "rgb24"),
         "gif": _still(d / "bad.gif", "1920x1080", "pal8"),
+        "big": _still(d / "big.png", "3000x2000", "rgb24"),
+        "tall": _still(d / "tall.png", "640x1000", "rgb24"),
     }
 
 
