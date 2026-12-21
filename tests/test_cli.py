@@ -436,3 +436,85 @@ def test_ducking_qa_silent_voice_exits_2(capsys, stems, tmp_path):
     subprocess.run(cmd, check=True)
     code, out = run(capsys, "ducking-qa", str(quiet), str(stems["flat"]))
     assert code == 2 and "no speech" in out["message"]
+
+
+def test_channel_art_qa_passes_and_prints_safe_box(capsys, stills, tmp_path):
+    dst = tmp_path / "b.png"
+    code, out = run(capsys, "channel-art", str(stills["big"]), "--kind", "youtube-banner", "--out", str(dst))
+    assert (code, out["passed"]) == (0, True)
+    code, out = run(capsys, "channel-art-qa", str(dst), "--kind", "youtube-banner")
+    assert (code, out["passed"], out["safe_box"][2:]) == (0, True, [1546, 423])
+
+
+def test_channel_art_qa_names_failed_check(capsys, stills):
+    code, out = run(capsys, "channel-art-qa", str(stills["tiny"]), "--kind", "twitch-banner")
+    assert code == 1 and "min_size" in [f["check"] for f in out["findings"] if not f["ok"]]
+    assert out["safe_box"] is None
+
+
+def test_channel_art_small_source_is_not_upscaled(capsys, stills, tmp_path):
+    code, out = run(
+        capsys,
+        "channel-art",
+        str(stills["good"]),
+        "--kind",
+        "youtube-banner",
+        "--out",
+        str(tmp_path / "b.jpg"),
+    )
+    assert code == 1 and "min_size" in [f["check"] for f in out["findings"] if not f["ok"]]
+
+
+def test_channel_art_panel_scaled_to_320(capsys, stills, tmp_path):
+    code, out = run(
+        capsys, "channel-art", str(stills["tall"]), "--kind", "twitch-panel", "--out", str(tmp_path / "p.png")
+    )
+    assert (code, out["passed"]) == (0, True)
+
+
+def test_channel_art_unknown_kind_exits_2(capsys, stills):
+    code, out = run(capsys, "channel-art-qa", str(stills["good"]), "--kind", "myspace")
+    assert code == 2 and "youtube-banner" in out["message"]
+
+
+def test_lower_third_qa_names_failures(capsys, alpha_clips):
+    code, out = run(capsys, "lower-third-qa", str(alpha_clips["wide"]), "--empty", str(alpha_clips["good"]))
+    bad = {f["check"] for f in out["findings"] if not f["ok"]}
+    assert code == 1 and bad == {"duration", "safe", "fit"}
+
+
+def test_lower_third_qa_catches_opaque_alpha(capsys, alpha_clips):
+    _, out = run(capsys, "lower-third-qa", str(alpha_clips["opaque"]), "--empty", str(alpha_clips["good"]))
+    assert "alpha" in {f["check"] for f in out["findings"] if not f["ok"]}
+
+
+@pytest.fixture
+def no_effectcraft(monkeypatch):
+    monkeypatch.setenv("CREATOR_SKILLS_EFFECTCRAFT_CLI", "nope")
+
+
+def test_lower_third_builds_and_passes(capsys, tmp_path, no_effectcraft):
+    out = tmp_path / "ada.mov"
+    code, res = run(capsys, "lower-third", "--name", "Ada Lovelace", "--title", "Analyst", "--out", str(out))
+    assert (code, res["passed"]) == (0, True)
+    assert out.is_file() and not (tmp_path / "ada.empty.mov").exists()
+
+
+def test_lower_third_too_long_fails_fit(capsys, tmp_path, no_effectcraft):
+    code, res = run(capsys, "lower-third", "--name", "A" * 60, "--out", str(tmp_path / "x.mov"))
+    assert code == 1 and "fit" in {f["check"] for f in res["findings"] if not f["ok"]}
+
+
+def test_lower_thirds_batch(capsys, tmp_path, no_effectcraft):
+    csv = tmp_path / "guests.csv"
+    csv.write_text("name,title\nAda Lovelace,Analyst\nBo Li,Host\n", encoding="utf-8")
+    code, res = run(capsys, "lower-thirds", str(csv), "--out", str(tmp_path / "o"), "--format", "webm")
+    assert (code, res["passed"]) == (0, True)
+    assert sorted(p.name for p in (tmp_path / "o").iterdir()) == ["01-ada-lovelace.webm", "02-bo-li.webm"]
+
+
+def test_lower_thirds_bad_csv_exits_2(capsys, tmp_path):
+    csv = tmp_path / "g.csv"
+    csv.write_text("who\nx\n", encoding="utf-8")
+    code, _ = run(capsys, "lower-thirds", str(csv), "--out", str(tmp_path / "o"))
+    assert code == 2
