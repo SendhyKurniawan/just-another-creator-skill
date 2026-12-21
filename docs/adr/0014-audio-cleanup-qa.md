@@ -38,3 +38,9 @@ Measure four clean-up problems with ffmpeg only (no AI, ADR 0003), fix them with
 
 ## Consequences
 Additive: `audio` gains `health` and `clean`, `render` gains `clean_audio`, one new core module, one command, two new domain types. No existing caller changes. Limits: the floor needs at least some pauses in the recording (a file with no quiet window reads speech as floor); hum above 3H is not removed. Needs the owner's OK (new types).
+
+## Built notes (2026-12-21)
+- FilmCraft route verified locally: `essentialSound.set` needs `edit.selectAll` first, keys `repair.noise.on`, `repair.noise.amount` (50 used), `repair.dehum.on`, `repair.humHz`. `repair.humHz` alone does nothing. FilmCraft has no DC repair: a plan with `remove_dc` fails that backend and falls through to ffmpeg. FilmCraft's hum repair is weaker than the ffmpeg notches (about 10 dB against 15 dB), so a FilmCraft hum fix can land near the 10 dB limit.
+- `health` removes the DC offset before windowing, or an offset reads as a loud noise floor.
+- Hum is reported (`hum_hz` set) only when the tone is at least 3 dB over its neighbours.
+- The ffmpeg hum notch is two cascaded 2 Hz notches at 1x, 2x and 3x mains.
