@@ -40,12 +40,17 @@ def _burn_in(a: argparse.Namespace) -> tuple[dict, int]:
 
 
 def _vertical(a: argparse.Namespace) -> tuple[dict, int]:
-    if not 0 <= a.focus <= 1:
-        raise ValueError(f"--focus must be 0 to 1, got {a.focus}")
+    if a.track:
+        focus = cutlist.read_focus(Path(a.track))
+    else:
+        if not 0 <= a.focus <= 1:
+            raise ValueError(f"--focus must be 0 to 1, got {a.focus}")
+        focus = [(0.0, a.focus)]
     t = specs.target(a.target)
-    plan = crop_plan(probe.probe(Path(a.video)), t, [(0.0, a.focus)])
+    plan = crop_plan(probe.probe(Path(a.video)), t, focus)
     report = check_export(probe.probe(render.reframe(plan, Path(a.out))), t)
-    crop = {"x": plan.keys[0].x, "y": plan.keys[0].y, "w": plan.w, "h": plan.h}
+    keys = [{"t": k.t_s, "x": k.x, "y": k.y} for k in plan.keys]
+    crop = {"w": plan.w, "h": plan.h, "keys": keys}
     return {**asdict(report), "passed": report.passed, "crop": crop}, 0 if report.passed else 1
 
 
@@ -107,7 +112,11 @@ def _parser() -> argparse.ArgumentParser:
     ve.add_argument("video")
     ve.add_argument("--target", required=True, help="see: creator-skills targets")
     ve.add_argument("--out", required=True)
-    ve.add_argument("--focus", type=float, default=0.5, help="where the crop sits: 0 left edge, 1 right edge")
+    where = ve.add_mutually_exclusive_group()
+    where.add_argument(
+        "--focus", type=float, default=0.5, help="where the crop sits: 0 left edge, 1 right edge"
+    )
+    where.add_argument("--track", help="text file, one 'TIME FOCUS' line a key; the crop moves between keys")
     ve.set_defaults(run=_vertical)
     re_ = sub.add_parser("reel", help="join time ranges of a video into one clip, then check it")
     re_.add_argument("video")

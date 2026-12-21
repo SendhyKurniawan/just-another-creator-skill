@@ -91,7 +91,79 @@ def test_vertical_turns_landscape_into_passing_short(capsys, clips, tmp_path):
     )
     assert (code, out["passed"]) == (0, True)
     assert out["file"] == str(out_file.resolve())
-    assert out["crop"] == {"x": 656, "y": 0, "w": 608, "h": 1080}
+    assert out["crop"] == {"w": 608, "h": 1080, "keys": [{"t": 0.0, "x": 656, "y": 0}]}
+
+
+def test_vertical_focus_alone_still_works(capsys, clips, tmp_path):
+    code, out = run(
+        capsys,
+        *(
+            "vertical",
+            str(clips["landscape"]),
+            "--target",
+            "youtube-shorts",
+            "--out",
+            str(tmp_path / "f.mp4"),
+        ),
+        *("--focus", "0"),
+    )
+    assert (code, out["crop"]["keys"]) == (0, [{"t": 0.0, "x": 0, "y": 0}])
+
+
+def test_vertical_track_moves_crop(capsys, clips, tmp_path):
+    track = tmp_path / "track.txt"
+    track.write_text("# pan right\n0 0\n0.8 1\n", encoding="utf-8")
+    code, out = run(
+        capsys,
+        *(
+            "vertical",
+            str(clips["landscape"]),
+            "--target",
+            "youtube-shorts",
+            "--out",
+            str(tmp_path / "t.mp4"),
+        ),
+        *("--track", str(track)),
+    )
+    assert (code, out["passed"]) == (0, True)
+    assert [(k["t"], k["x"]) for k in out["crop"]["keys"]] == [(0.0, 0), (0.8, 1312)]
+
+
+def test_vertical_track_and_focus_together_exit_2(capsys, clips, tmp_path):
+    track = tmp_path / "track.txt"
+    track.write_text("0 0.5\n", encoding="utf-8")
+    with pytest.raises(SystemExit) as e:
+        run(
+            capsys,
+            *(
+                "vertical",
+                str(clips["landscape"]),
+                "--target",
+                "youtube-shorts",
+                "--out",
+                str(tmp_path / "x.mp4"),
+            ),
+            *("--track", str(track), "--focus", "0.2"),
+        )
+    assert e.value.code == 2
+
+
+def test_vertical_bad_track_line_exits_2(capsys, clips, tmp_path):
+    track = tmp_path / "track.txt"
+    track.write_text("0 0.5\nnope\n", encoding="utf-8")
+    code, out = run(
+        capsys,
+        *(
+            "vertical",
+            str(clips["landscape"]),
+            "--target",
+            "youtube-shorts",
+            "--out",
+            str(tmp_path / "x.mp4"),
+        ),
+        *("--track", str(track)),
+    )
+    assert (code, out["error"]) == (2, "ValueError")
 
 
 def test_vertical_bad_focus_exits_2(capsys, clips, tmp_path):
