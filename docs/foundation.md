@@ -13,6 +13,7 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 - **CropPlan**: source, crop size w/h (source pixels), out_w/out_h, keys: CropKey(t_s, x, y) in time order; one key = fixed crop, straight-line moves between keys (ADR 0007, 0009).
 - **Chapter**: start_s, title (ADR 0010).
 - **Segment**: start_s, end_s. **CutList**: source + segments, in play order (ADR 0008).
+- **ArtKind**: name, width, height (None = any), minimum size, max bytes, formats, safe box fractions, exact width flag; loaded from `channel_art.json` (ADR 0020).
 - **Levels**: path, step_s, rms_db per window of a stem (ADR 0013).
 
 ## Modules (layers import only downward)
@@ -42,6 +43,8 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | core | `creator_skills.core.end_screen` | YouTube end screen rules | `check_end_screen(info: MediaInfo, outro_start_s: float, stats: Sequence[SlotStats]) -> Report`, `DEFAULT_SLOTS` | outro window, quiet limits |
 | adapters | `creator_skills.adapters.frames` | pixel reads | `slot_stats(path, slots, start_s, rate=2.0) -> list[SlotStats]` (ffmpeg pipe) | crop, sampling, motion and edge maths |
 | adapters | `creator_skills.adapters.render` (outro) | appending an outro | `outro(video, out, seconds) -> Path` (ffmpeg only, ADR 0016) | matte and concat graph |
+| core | `creator_skills.core.channel_art` | channel art rules | `check_art(info: ImageInfo, kind: ArtKind) -> Report`, `crop_box(width, height, kind, focus=0.5)`, `output_size(box, kind)`, `safe_box(width, height, kind)` | ratio, minimum, safe fractions |
+| adapters | `creator_skills.adapters.channel_art` | channel art data | `load_kinds() -> dict[str, ArtKind]` (building reuses `thumbnail.build`) | JSON file |
 | features | `creator_skills.cli` | the command line | `creator-skills <skill> ...` prints ONE JSON line, exit 0 pass / 1 fail / 2 tool missing | argparse |
 | skills | `skills/artcraft/SKILL.md` | HOW to drive ArtCraft: setup, MCP connect, live vs headless, ground rules, troubleshooting (remade, compact, credited) | text | — |
 | skills | `skills/<name>/SKILL.md` | WHAT good work is: workflow, craft rules, checks. Says "drive the app with the artcraft skill" and never repeats control details | text; calls the CLI | — |
@@ -68,6 +71,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0016 End screen and outro: Slot/SlotStats, `core.end_screen`, `adapters.frames`, `render.outro` (rejected: EffectCraft adapter function; custom slots; scene detection for the outro start; a target) — accepted.
 - 0014 Audio clean-up QA: `AudioHealth`, `FixPlan`, `audio.health`/`audio.clean`, `core.cleanup`, `render.clean_audio` (rejected: FFT in Python; auto declip; sibilance/echo checks; a target; AI denoise).
 - 0013 Music ducking QA: Levels, `core.ducking`, `audio.levels`/`duck`, two stems in (rejected: mixed-file input, which needs AI; FilmCraft generateDucking in the CLI).
+- 0020 Channel art: ArtKind in data, `core.channel_art`, reuse `thumbnail.build` (rejected: a pixel check for the safe box; the old 2048x1152 minimum; a new build function; copying a core import across core modules).
 - 0008 Cut lists: CutList, `adapters.cutlist`, `core.reel.check_cutlist(cuts, info, target)`, `render.cut` (rejected: several sources; transitions; automatic highlight picking; reordering).
 
 ## Feature map
@@ -87,6 +91,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | end-screen-and-outro-kit | domain Slot/SlotStats, core.end_screen, adapters.frames, adapters.render (outro), cli `end-screen-qa`, `end-screen-build`, skills/end-screen-and-outro-kit | built |
 | audio-cleanup-qa | domain AudioHealth/FixPlan, core.cleanup, adapters.audio (health, clean), adapters.render (clean_audio), cli `cleanup-qa`, skills/audio-cleanup-qa | built |
 | music-ducking-qa | domain Levels, core.ducking, adapters.audio (levels, duck), adapters.probe, cli `ducking-qa`, `duck`, skills/music-ducking-qa | built |
+| channel-art | domain ArtKind, data/channel_art.json, core.channel_art, adapters.channel_art, adapters.thumbnail (build), cli `channel-art-qa`, `channel-art`, skills/channel-art (ADR 0020) | built |
 | design skills | later: adapters.playwright, core.layout checks | later |
 | thumbnail-pack | core.thumbnail, adapters.thumbnail (build), adapters.image, cli `thumbnail-qa`, `thumbnail`, skills/thumbnail-pack (ADR 0015); PhotoCraft first, ffmpeg fallback | built |
 
@@ -106,3 +111,4 @@ No interface above has to change for these; each adds a module. Passes.
 - 2026-12-21: silence-cut needs a silence reader and pause rules; reuses Segment, CutList, render.cut. Added by ADR 0011, approved by owner.
 - 2026-12-21: emote-pack needs EmoteKind data, a set checker and a PhotoCraft/ffmpeg builder; reuses ImageInfo and probe. Added by ADR 0017, approved by owner.
 - 2026-12-21: thumbnail-pack adds one core module, one adapter module (reuses `render._first_working`) and two commands; ImageInfo unchanged. ADR 0015, accepted by the COO.
+- 2026-12-21: channel-art adds one type, one data file, one core module, one small adapter module and two commands; reuses ImageInfo and `thumbnail.build`. ADR 0020, accepted by the COO.

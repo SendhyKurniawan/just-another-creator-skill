@@ -436,3 +436,42 @@ def test_ducking_qa_silent_voice_exits_2(capsys, stems, tmp_path):
     subprocess.run(cmd, check=True)
     code, out = run(capsys, "ducking-qa", str(quiet), str(stems["flat"]))
     assert code == 2 and "no speech" in out["message"]
+
+
+def test_channel_art_qa_passes_and_prints_safe_box(capsys, stills, tmp_path):
+    dst = tmp_path / "b.png"
+    code, out = run(capsys, "channel-art", str(stills["big"]), "--kind", "youtube-banner", "--out", str(dst))
+    assert (code, out["passed"]) == (0, True)
+    code, out = run(capsys, "channel-art-qa", str(dst), "--kind", "youtube-banner")
+    assert (code, out["passed"], out["safe_box"][2:]) == (0, True, [1546, 423])
+
+
+def test_channel_art_qa_names_failed_check(capsys, stills):
+    code, out = run(capsys, "channel-art-qa", str(stills["tiny"]), "--kind", "twitch-banner")
+    assert code == 1 and "min_size" in [f["check"] for f in out["findings"] if not f["ok"]]
+    assert out["safe_box"] is None
+
+
+def test_channel_art_small_source_is_not_upscaled(capsys, stills, tmp_path):
+    code, out = run(
+        capsys,
+        "channel-art",
+        str(stills["good"]),
+        "--kind",
+        "youtube-banner",
+        "--out",
+        str(tmp_path / "b.jpg"),
+    )
+    assert code == 1 and "min_size" in [f["check"] for f in out["findings"] if not f["ok"]]
+
+
+def test_channel_art_panel_scaled_to_320(capsys, stills, tmp_path):
+    code, out = run(
+        capsys, "channel-art", str(stills["tall"]), "--kind", "twitch-panel", "--out", str(tmp_path / "p.png")
+    )
+    assert (code, out["passed"]) == (0, True)
+
+
+def test_channel_art_unknown_kind_exits_2(capsys, stills):
+    code, out = run(capsys, "channel-art-qa", str(stills["good"]), "--kind", "myspace")
+    assert code == 2 and "youtube-banner" in out["message"]
