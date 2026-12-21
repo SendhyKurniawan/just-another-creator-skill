@@ -1,6 +1,6 @@
 # Audio clean-up QA: audio.health, core.cleanup, render.clean_audio
 
-Status: proposed (2026-12-21)
+Status: accepted (2026-12-21, COO, command renamed cleanup-qa)
 
 ## Decision
 Measure four clean-up problems with ffmpeg only (no AI, ADR 0003), fix them with FilmCraft first and ffmpeg second (ADR 0002), then measure again and prove the fix.
@@ -20,8 +20,8 @@ Measure four clean-up problems with ffmpeg only (no AI, ADR 0003), fix them with
 - `check_fix(before: AudioHealth, after: AudioHealth, plan: FixPlan, min_drop_db: float = 6.0, max_speech_loss_db: float = 3.0) -> Report`: findings: noise floor dropped by at least `min_drop_db` (only when `plan.denoise`); speech level lost at most `max_speech_loss_db`; hum gone when `plan.hum_hz`; DC gone when `plan.remove_dc`.
 
 **CLI**
-- `audio-qa FILE [--max-floor -50] [--max-hum 10] [--fix OUT]`: measure, `check_health`. With `--fix OUT`: `plan_fix`, `render.clean_audio`, measure OUT, print `check_fix`. Output is JSON like `loudness-qa`: `Report` plus `passed`, `before`, and `after` when fixed. Exit 0 pass, 1 fail, 2 bad input. Clipping alone never gets a `--fix` (nothing to do); it stays a failing finding.
-- Skill `skills/audio-cleanup-qa`: when to run it (voice, podcast, course, stream VOD), reading the four findings, the FilmCraft route as `essentialSound` keys (agent live step, control steps stay in `skills/artcraft`), `audio-qa --fix` as the CI-proven route, always listen to a 10 s sample (the check cannot hear "underwater" artefacts), then `loudness-qa`.
+- `cleanup-qa FILE [--max-floor -50] [--max-hum 10] [--fix OUT]`: measure, `check_health`. With `--fix OUT`: `plan_fix`, `render.clean_audio`, measure OUT, print `check_fix`. Output is JSON like `loudness-qa`: `Report` plus `passed`, `before`, and `after` when fixed. Exit 0 pass, 1 fail, 2 bad input. Clipping alone never gets a `--fix` (nothing to do); it stays a failing finding.
+- Skill `skills/audio-cleanup-qa`: when to run it (voice, podcast, course, stream VOD), reading the four findings, the FilmCraft route as `essentialSound` keys (agent live step, control steps stay in `skills/artcraft`), `cleanup-qa --fix` as the CI-proven route, always listen to a 10 s sample (the check cannot hear "underwater" artefacts), then `loudness-qa`.
 
 ## Sources
 - ffmpeg filters `astats`, `afftdn`, `bandpass`, `bandreject`, `dcshift`, `asetnsamples`, `ametadata` (primary): https://ffmpeg.org/ffmpeg-filters.html. Option names and ranges were also checked against `ffmpeg -h filter=NAME` on 2026-12-21 (`afftdn` nr 0.01..97, nf -80..-20; `bandreject` f, w; `dcshift` shift -1..1).
