@@ -13,7 +13,7 @@ Probe the source for its length, then watch or scrub it:
 ```
 uvx creator-skills probe <video>
 ```
-Good moments have a clear start and a payoff: the joke and the laugh, the play and the reaction, the question and the sharp answer. Use what you have to find them: chat spikes, the user's own timestamps, a transcript, loud parts of the audio. Note each one as a start and an end time.
+Good moments have a clear start and a payoff: the joke and the laugh, the play and the reaction, the question and the sharp answer. Use what you have to find them: chat spikes, the user's own timestamps, a transcript, loud parts of the audio. Note each one as a start and an end time. For a long talking video, the `transcribe-moments` skill ranks moments and writes a cut list with clean sentence edges.
 
 ## 2. Write the cut list
 
