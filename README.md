@@ -112,6 +112,7 @@ uv sync
 uv run python tools/verify.py   # lint, layer check, tests on generated clips, smoke run
 ```
 
+- Website: `site/` is generated. Edit `tools/build_site.py`, then run `uv run python tools/build_site.py`. GitHub Pages deploys it on push.
 - Tests run on clips and images generated at test time, never real footage. CI runs on Ubuntu and Windows.
 - Code layers import only downward: `domain` → `core` (pure rules) → `adapters` (all I/O) → `cli`.
 - Design: [`docs/foundation.md`](docs/foundation.md), decisions in [`docs/adr/`](docs/adr/), terms in [`GLOSSARY.md`](GLOSSARY.md).

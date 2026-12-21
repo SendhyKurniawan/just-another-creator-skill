@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Twitch emote and sub badge maker: 112, 56 and 28 px | creator-skills</title>
+<meta name="description" content="Turn one square image into a Twitch emote set (112/56/28 px) or sub badge set (72/36/18 px) and check size, PNG transparency and file size. Free agent skill.">
+<link rel="canonical" href="https://sendhykurniawan.github.io/creator-skills/skills/emote-pack/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0f1115">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="creator-skills">
+<meta property="og:title" content="Twitch emote and sub badge maker: 112, 56 and 28 px | creator-skills">
+<meta property="og:description" content="Turn one square image into a Twitch emote set (112/56/28 px) or sub badge set (72/36/18 px) and check size, PNG transparency and file size. Free agent skill.">
+<meta property="og:url" content="https://sendhykurniawan.github.io/creator-skills/skills/emote-pack/">
+<meta property="og:image" content="https://sendhykurniawan.github.io/creator-skills/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="creator-skills: AI agent skills for YouTube, TikTok and Twitch creators">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Twitch emote and sub badge maker: 112, 56 and 28 px | creator-skills">
+<meta name="twitter:description" content="Turn one square image into a Twitch emote set (112/56/28 px) or sub badge set (72/36/18 px) and check size, PNG transparency and file size. Free agent skill.">
+<meta name="twitter:image" content="https://sendhykurniawan.github.io/creator-skills/og.png">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Twitch emote and sub badge maker: 112, 56 and 28 px", "description": "Turn one square image into a Twitch emote set (112/56/28 px) or sub badge set (72/36/18 px) and check size, PNG transparency and file size. Free agent skill.", "url": "https://sendhykurniawan.github.io/creator-skills/skills/emote-pack/", "image": "https://sendhykurniawan.github.io/creator-skills/og.png", "isPartOf": {"@type": "WebSite", "name": "creator-skills", "url": "https://sendhykurniawan.github.io/creator-skills/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://sendhykurniawan.github.io/creator-skills/"}, {"@type": "ListItem", "position": 2, "name": "emote-pack", "item": "https://sendhykurniawan.github.io/creator-skills/skills/emote-pack/"}]}]</script>
+</head>
+<body>
+<header class="top"><nav><a class="brand" href="../../">creator-skills</a>
+<a href="../../#skills">Skills</a><a href="../../#install">Install</a><a href="../../#faq">FAQ</a>
+<a href="https://github.com/SendhyKurniawan/creator-skills">GitHub</a></nav></header>
+<main>
+<nav class="crumbs"><a href="../../">Home</a> / <a href="../../#skills">Skills</a> / emote-pack</nav>
+<article>
+<p class="group">Graphics</p>
+<h1>Twitch emote and sub badge maker: 112, 56 and 28 px</h1>
+<p class="lead">The tool checks the source art, writes every size, and checks the set. The agent then looks at the smallest file to see if the art still reads when tiny.</p>
+<h2>What it checks</h2>
+<ul class="checks">
+<li><code>source</code>: square, at least 112 px, transparent background</li>
+<li><code>sizes</code>: exactly 112, 56 and 28 px for emotes; 72, 36 and 18 px for badges</li>
+<li><code>alpha</code>: a real RGBA PNG</li>
+<li><code>bytes</code>: under 1 MB per emote, 25 KB per badge (third-party figures)</li>
+</ul>
+<h2>Commands</h2>
+<pre><code>creator-skills emote-pack art.png --kind twitch-emote --out emotes/
+creator-skills emote-qa emotes/ --kind twitch-emote</code></pre>
+<p>Each command prints one JSON line with <code>passed</code> and <code>findings</code>. Exit 0 pass, 1 fail, 2 missing tool or bad input.</p>
+<h2>Not checked</h2>
+<p>Animated emotes, YouTube and Discord emoji, and whether the art reads at 28 px.</p>
+<h2>Install</h2>
+<ol class="steps">
+<li>Install <a href="https://docs.astral.sh/uv/">uv</a>, and the free <a href="https://github.com/storytold">ArtCraft</a> apps or FFmpeg.</li>
+<li>Install the checker: <pre><code>uv tool install git+https://github.com/SendhyKurniawan/creator-skills</code></pre></li>
+<li>Copy the <code>emote-pack</code> folder from <a href="https://github.com/SendhyKurniawan/creator-skills/tree/master/skills"><code>skills/</code></a> into <code>~/.claude/skills/</code>, plus <code>artcraft</code>.</li>
+<li>Run <code>creator-skills doctor</code> to see what it found.</li>
+</ol>
+<p>Full agent instructions: <a href="https://github.com/SendhyKurniawan/creator-skills/blob/master/skills/emote-pack/SKILL.md">skills/emote-pack/SKILL.md</a>.</p>
+</article>
+<section>
+<h2>Related skills</h2>
+<div class="grid"><a class="card" href="../../skills/channel-art/"><h3>channel-art</h3><p>YouTube banner, Twitch profile banner, offline screen and panels at the right size and safe area.</p></a><a class="card" href="../../skills/stream-scenes-kit/"><h3>stream-scenes-kit</h3><p>OBS stinger transitions, looping starting soon / BRB / ending screens, and follow or sub alerts.</p></a><a class="card" href="../../skills/thumbnail-pack/"><h3>thumbnail-pack</h3><p>Make and check YouTube thumbnails, with variants for A/B &quot;Test and compare&quot;.</p></a></div>
+</section>
+</main>
+<footer><p>creator-skills is MIT licensed. Built on <a href="https://github.com/storytold">ArtCraft</a> and
+<a href="https://ffmpeg.org/">FFmpeg</a>. Source on <a href="https://github.com/SendhyKurniawan/creator-skills">GitHub</a>.</p></footer>
+</body>
+</html>

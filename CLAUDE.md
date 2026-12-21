@@ -41,6 +41,7 @@ Tested agent skills for creator work (ArtCraft first, FFmpeg fallback). Verify e
 | animated-captions | `creator-skills captions-animate SRT --target NAME --out OUT [--video V] [--style pop\|karaoke]`, `creator-skills captions-animate-qa FILE SRT [--base VIDEO]`, `skills/animated-captions` | `tests/test_cli.py`, `tests/test_animated_captions_core.py`, `tests/test_animate_adapter.py`, `tests/test_alpha_adapter.py` |
 | stream-scenes-kit | `creator-skills stinger PRESET --out OUT [--color --seconds --point --format]`, `creator-skills stinger-qa FILE [--point S]`, `creator-skills scene KIND --text T --out OUT [--seconds --canvas]`, `creator-skills scene-qa FILE [--canvas WxH]`, `creator-skills alert NAME --out OUT [--format]`, `creator-skills alert-qa FILE --empty FILE`, `skills/stream-scenes-kit` | `tests/test_cli.py`, `tests/test_stream_scenes_core.py`, `tests/test_alpha_adapter.py`, `tests/test_frames_adapter.py`, `tests/test_stream_effects.py` |
 | artcraft | `skills/artcraft`, `creator-skills doctor` | `tests/test_probe.py` (FilmCraft backend when installed) |
+| website (GitHub Pages) | `site/`, built by `uv run python tools/build_site.py` from its `SKILLS` list; new or renamed skill = add it there and rebuild | `tests/test_site.py` |
 
 ## Agent skills
 

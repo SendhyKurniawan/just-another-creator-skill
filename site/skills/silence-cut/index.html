@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remove silences and dead air from talking video | creator-skills</title>
+<meta name="description" content="Cut the pauses out of a talking head, course, podcast or tutorial video automatically, then check that no long pause is left. Free agent skill, no AI needed.">
+<link rel="canonical" href="https://sendhykurniawan.github.io/creator-skills/skills/silence-cut/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0f1115">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="creator-skills">
+<meta property="og:title" content="Remove silences and dead air from talking video | creator-skills">
+<meta property="og:description" content="Cut the pauses out of a talking head, course, podcast or tutorial video automatically, then check that no long pause is left. Free agent skill, no AI needed.">
+<meta property="og:url" content="https://sendhykurniawan.github.io/creator-skills/skills/silence-cut/">
+<meta property="og:image" content="https://sendhykurniawan.github.io/creator-skills/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="creator-skills: AI agent skills for YouTube, TikTok and Twitch creators">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Remove silences and dead air from talking video | creator-skills">
+<meta name="twitter:description" content="Cut the pauses out of a talking head, course, podcast or tutorial video automatically, then check that no long pause is left. Free agent skill, no AI needed.">
+<meta name="twitter:image" content="https://sendhykurniawan.github.io/creator-skills/og.png">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Remove silences and dead air from talking video", "description": "Cut the pauses out of a talking head, course, podcast or tutorial video automatically, then check that no long pause is left. Free agent skill, no AI needed.", "url": "https://sendhykurniawan.github.io/creator-skills/skills/silence-cut/", "image": "https://sendhykurniawan.github.io/creator-skills/og.png", "isPartOf": {"@type": "WebSite", "name": "creator-skills", "url": "https://sendhykurniawan.github.io/creator-skills/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://sendhykurniawan.github.io/creator-skills/"}, {"@type": "ListItem", "position": 2, "name": "silence-cut", "item": "https://sendhykurniawan.github.io/creator-skills/skills/silence-cut/"}]}]</script>
+</head>
+<body>
+<header class="top"><nav><a class="brand" href="../../">creator-skills</a>
+<a href="../../#skills">Skills</a><a href="../../#install">Install</a><a href="../../#faq">FAQ</a>
+<a href="https://github.com/SendhyKurniawan/creator-skills">GitHub</a></nav></header>
+<main>
+<nav class="crumbs"><a href="../../">Home</a> / <a href="../../#skills">Skills</a> / silence-cut</nav>
+<article>
+<p class="group">Video</p>
+<h1>Remove silences and dead air from talking video</h1>
+<p class="lead">Dead air is the cheapest thing to cut, and viewers feel it at once. The tool finds the pauses, joins the speech between them, then looks for pauses again in the new file.</p>
+<h2>What it checks</h2>
+<ul class="checks">
+<li><code>pause</code>: no pause left is longer than the limit (0.5 s by default)</li>
+</ul>
+<h2>Commands</h2>
+<pre><code>creator-skills silence-cut talk.mp4 --out tight.mp4 --min-pause 0.5 --keep 0.15
+creator-skills silence-qa talk.mp4 --max-pause 0.8</code></pre>
+<p>Each command prints one JSON line with <code>passed</code> and <code>findings</code>. Exit 0 pass, 1 fail, 2 missing tool or bad input.</p>
+<h2>Not checked</h2>
+<p>Whether a removed pause mattered, and filler words. Listen to the joins.</p>
+<h2>Install</h2>
+<ol class="steps">
+<li>Install <a href="https://docs.astral.sh/uv/">uv</a>, and the free <a href="https://github.com/storytold">ArtCraft</a> apps or FFmpeg.</li>
+<li>Install the checker: <pre><code>uv tool install git+https://github.com/SendhyKurniawan/creator-skills</code></pre></li>
+<li>Copy the <code>silence-cut</code> folder from <a href="https://github.com/SendhyKurniawan/creator-skills/tree/master/skills"><code>skills/</code></a> into <code>~/.claude/skills/</code>, plus <code>artcraft</code>.</li>
+<li>Run <code>creator-skills doctor</code> to see what it found.</li>
+</ol>
+<p>Full agent instructions: <a href="https://github.com/SendhyKurniawan/creator-skills/blob/master/skills/silence-cut/SKILL.md">skills/silence-cut/SKILL.md</a>.</p>
+</article>
+<section>
+<h2>Related skills</h2>
+<div class="grid"><a class="card" href="../../skills/audio-cleanup-qa/"><h3>audio-cleanup-qa</h3><p>Finds noise, mains hum, clipping and DC offset, fixes them, and proves the fix did not hurt the voice.</p></a><a class="card" href="../../skills/export-qa/"><h3>export-qa</h3><p>Is this export ready for Shorts, TikTok, Reels or YouTube? Finds and fixes size, fps, length, codec and audio problems.</p></a><a class="card" href="../../skills/subtitle-cutting/"><h3>subtitle-cutting</h3><p>Captions easy to read on a phone: line length, lines, reading speed and timing. Rewraps and burns in.</p></a></div>
+</section>
+</main>
+<footer><p>creator-skills is MIT licensed. Built on <a href="https://github.com/storytold">ArtCraft</a> and
+<a href="https://ffmpeg.org/">FFmpeg</a>. Source on <a href="https://github.com/SendhyKurniawan/creator-skills">GitHub</a>.</p></footer>
+</body>
+</html>

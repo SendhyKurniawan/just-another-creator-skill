@@ -1,0 +1,33 @@
+:root{--bg:#0f1115;--card:#171a21;--line:#262b36;--text:#e8eaf0;--dim:#a3abbd;--accent:#7cc4ff;--ok:#7ee2a8}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent)}
+a:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.top{border-bottom:1px solid var(--line)}
+.top nav{max-width:1040px;margin:0 auto;padding:14px 24px;display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+.top a{color:var(--dim);text-decoration:none}
+.top a:hover{color:var(--text)}
+.top .brand{color:var(--text);font-weight:700;margin-right:auto}
+main{max-width:1040px;margin:0 auto;padding:40px 24px 64px}
+h1{font-size:clamp(1.9rem,5vw,2.9rem);line-height:1.15;margin:0 0 14px}
+h2{margin:48px 0 14px;font-size:1.45rem}
+h3{margin:0 0 6px;font-size:1.05rem}
+.hero{padding:24px 0 8px}
+.lead{font-size:1.15rem;color:var(--dim);max-width:760px;margin:0 0 24px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:10px 18px;border-radius:8px;border:1px solid var(--line);text-decoration:none;color:var(--text);font-weight:600}
+.btn.primary{background:var(--accent);color:#0b1220;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:14px}
+.card{display:block;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px;color:var(--text);text-decoration:none}
+a.card:hover{border-color:var(--accent)}
+.card p{margin:0;color:var(--dim);font-size:.95rem}
+.group{color:var(--dim);font-size:.82rem;text-transform:uppercase;letter-spacing:.08em;margin:28px 0 10px;font-weight:600}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.88rem}
+:not(pre)>code{color:var(--ok)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px;overflow-x:auto;margin:8px 0}
+.steps li,.checks li{margin-bottom:8px}
+.crumbs{color:var(--dim);font-size:.9rem}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px;margin-bottom:10px}
+summary{cursor:pointer;font-weight:600}
+details p{color:var(--dim);margin:8px 0 0}
+footer{max-width:1040px;margin:0 auto;padding:20px 24px 40px;color:var(--dim);font-size:.9rem;border-top:1px solid var(--line)}

@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Animated captions: word pop and karaoke for Shorts and TikTok | creator-skills</title>
+<meta name="description" content="Make animated word-by-word captions (pop or karaoke) for YouTube Shorts, TikTok and Reels from an SRT, and check they stay in the safe zone. Free agent skill.">
+<link rel="canonical" href="https://sendhykurniawan.github.io/creator-skills/skills/animated-captions/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0f1115">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="creator-skills">
+<meta property="og:title" content="Animated captions: word pop and karaoke for Shorts and TikTok | creator-skills">
+<meta property="og:description" content="Make animated word-by-word captions (pop or karaoke) for YouTube Shorts, TikTok and Reels from an SRT, and check they stay in the safe zone. Free agent skill.">
+<meta property="og:url" content="https://sendhykurniawan.github.io/creator-skills/skills/animated-captions/">
+<meta property="og:image" content="https://sendhykurniawan.github.io/creator-skills/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="creator-skills: AI agent skills for YouTube, TikTok and Twitch creators">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Animated captions: word pop and karaoke for Shorts and TikTok | creator-skills">
+<meta name="twitter:description" content="Make animated word-by-word captions (pop or karaoke) for YouTube Shorts, TikTok and Reels from an SRT, and check they stay in the safe zone. Free agent skill.">
+<meta name="twitter:image" content="https://sendhykurniawan.github.io/creator-skills/og.png">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Animated captions: word pop and karaoke for Shorts and TikTok", "description": "Make animated word-by-word captions (pop or karaoke) for YouTube Shorts, TikTok and Reels from an SRT, and check they stay in the safe zone. Free agent skill.", "url": "https://sendhykurniawan.github.io/creator-skills/skills/animated-captions/", "image": "https://sendhykurniawan.github.io/creator-skills/og.png", "isPartOf": {"@type": "WebSite", "name": "creator-skills", "url": "https://sendhykurniawan.github.io/creator-skills/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://sendhykurniawan.github.io/creator-skills/"}, {"@type": "ListItem", "position": 2, "name": "animated-captions", "item": "https://sendhykurniawan.github.io/creator-skills/skills/animated-captions/"}]}]</script>
+</head>
+<body>
+<header class="top"><nav><a class="brand" href="../../">creator-skills</a>
+<a href="../../#skills">Skills</a><a href="../../#install">Install</a><a href="../../#faq">FAQ</a>
+<a href="https://github.com/SendhyKurniawan/creator-skills">GitHub</a></nav></header>
+<main>
+<nav class="crumbs"><a href="../../">Home</a> / <a href="../../#skills">Skills</a> / animated-captions</nav>
+<article>
+<p class="group">Captions</p>
+<h1>Animated captions: word pop and karaoke for Shorts and TikTok</h1>
+<p class="lead">Captions that pop word by word hold the eye. The tool draws them into the video, or renders a see-through clip to lay over it in an editor, then checks what is on screen.</p>
+<h2>What it checks</h2>
+<ul class="checks">
+<li><code>visible</code>: something is drawn during every cue</li>
+<li><code>safe</code>: the text stays out from under the app buttons and the description</li>
+<li><code>lingers</code>: nothing is left on screen between cues</li>
+<li><code>overlap</code>: each cue ends before the next one starts</li>
+</ul>
+<h2>Commands</h2>
+<pre><code>creator-skills captions-animate captions.srt --target youtube-shorts --video short.mp4 --out out.mp4 --style karaoke
+creator-skills captions-animate-qa out.mp4 captions.srt --base short.mp4</code></pre>
+<p>Each command prints one JSON line with <code>passed</code> and <code>findings</code>. Exit 0 pass, 1 fail, 2 missing tool or bad input.</p>
+<h2>Not checked</h2>
+<p>Spelling, colour contrast on busy footage. The safe zone uses third-party figures.</p>
+<h2>Install</h2>
+<ol class="steps">
+<li>Install <a href="https://docs.astral.sh/uv/">uv</a>, and the free <a href="https://github.com/storytold">ArtCraft</a> apps or FFmpeg.</li>
+<li>Install the checker: <pre><code>uv tool install git+https://github.com/SendhyKurniawan/creator-skills</code></pre></li>
+<li>Copy the <code>animated-captions</code> folder from <a href="https://github.com/SendhyKurniawan/creator-skills/tree/master/skills"><code>skills/</code></a> into <code>~/.claude/skills/</code>, plus <code>artcraft</code>.</li>
+<li>Run <code>creator-skills doctor</code> to see what it found.</li>
+</ol>
+<p>Full agent instructions: <a href="https://github.com/SendhyKurniawan/creator-skills/blob/master/skills/animated-captions/SKILL.md">skills/animated-captions/SKILL.md</a>.</p>
+</article>
+<section>
+<h2>Related skills</h2>
+<div class="grid"><a class="card" href="../../skills/subtitle-cutting/"><h3>subtitle-cutting</h3><p>Captions easy to read on a phone: line length, lines, reading speed and timing. Rewraps and burns in.</p></a><a class="card" href="../../skills/shorts-vertical/"><h3>shorts-vertical</h3><p>Turn a 16:9 video into a 9:16 Short, TikTok or Reel by cropping where you point, then check it.</p></a><a class="card" href="../../skills/lower-third-pack/"><h3>lower-third-pack</h3><p>Name-and-title lower thirds as transparent clips, one or a whole guest list from a CSV.</p></a></div>
+</section>
+</main>
+<footer><p>creator-skills is MIT licensed. Built on <a href="https://github.com/storytold">ArtCraft</a> and
+<a href="https://ffmpeg.org/">FFmpeg</a>. Source on <a href="https://github.com/SendhyKurniawan/creator-skills">GitHub</a>.</p></footer>
+</body>
+</html>

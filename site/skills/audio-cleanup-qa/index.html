@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Audio cleanup: find and fix noise, hum, clipping and DC offset | creator-skills</title>
+<meta name="description" content="Check a voice recording for background noise, 50/60 Hz mains hum, clipping and DC offset, fix it, and prove the fix did not hurt the voice. Free agent skill.">
+<link rel="canonical" href="https://sendhykurniawan.github.io/creator-skills/skills/audio-cleanup-qa/">
+<meta name="robots" content="index, follow">
+<meta name="theme-color" content="#0f1115">
+<link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../style.css">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="creator-skills">
+<meta property="og:title" content="Audio cleanup: find and fix noise, hum, clipping and DC offset | creator-skills">
+<meta property="og:description" content="Check a voice recording for background noise, 50/60 Hz mains hum, clipping and DC offset, fix it, and prove the fix did not hurt the voice. Free agent skill.">
+<meta property="og:url" content="https://sendhykurniawan.github.io/creator-skills/skills/audio-cleanup-qa/">
+<meta property="og:image" content="https://sendhykurniawan.github.io/creator-skills/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="creator-skills: AI agent skills for YouTube, TikTok and Twitch creators">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Audio cleanup: find and fix noise, hum, clipping and DC offset | creator-skills">
+<meta name="twitter:description" content="Check a voice recording for background noise, 50/60 Hz mains hum, clipping and DC offset, fix it, and prove the fix did not hurt the voice. Free agent skill.">
+<meta name="twitter:image" content="https://sendhykurniawan.github.io/creator-skills/og.png">
+<script type="application/ld+json">[{"@context": "https://schema.org", "@type": "TechArticle", "headline": "Audio cleanup: find and fix noise, hum, clipping and DC offset", "description": "Check a voice recording for background noise, 50/60 Hz mains hum, clipping and DC offset, fix it, and prove the fix did not hurt the voice. Free agent skill.", "url": "https://sendhykurniawan.github.io/creator-skills/skills/audio-cleanup-qa/", "image": "https://sendhykurniawan.github.io/creator-skills/og.png", "isPartOf": {"@type": "WebSite", "name": "creator-skills", "url": "https://sendhykurniawan.github.io/creator-skills/"}}, {"@context": "https://schema.org", "@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Home", "item": "https://sendhykurniawan.github.io/creator-skills/"}, {"@type": "ListItem", "position": 2, "name": "audio-cleanup-qa", "item": "https://sendhykurniawan.github.io/creator-skills/skills/audio-cleanup-qa/"}]}]</script>
+</head>
+<body>
+<header class="top"><nav><a class="brand" href="../../">creator-skills</a>
+<a href="../../#skills">Skills</a><a href="../../#install">Install</a><a href="../../#faq">FAQ</a>
+<a href="https://github.com/SendhyKurniawan/creator-skills">GitHub</a></nav></header>
+<main>
+<nav class="crumbs"><a href="../../">Home</a> / <a href="../../#skills">Skills</a> / audio-cleanup-qa</nav>
+<article>
+<p class="group">Audio</p>
+<h1>Audio cleanup: find and fix noise, hum, clipping and DC offset</h1>
+<p class="lead">Bad audio loses viewers faster than bad picture. The tool measures four problems, fixes three of them, then measures again to prove the repair worked.</p>
+<h2>What it checks</h2>
+<ul class="checks">
+<li><code>noise_floor</code>: the quietest parts are below -50 dB (hiss, fan, room)</li>
+<li><code>hum</code>: no 50 or 60 Hz mains tone stands out</li>
+<li><code>dc_offset</code>: the wave sits on centre</li>
+<li><code>clipping</code>: no flattened peaks (not fixable: re-record lower)</li>
+<li><code>after a fix</code>: the noise floor fell 6 dB or more and the voice lost 3 dB or less</li>
+</ul>
+<h2>Commands</h2>
+<pre><code>creator-skills cleanup-qa voice.wav
+creator-skills cleanup-qa voice.wav --fix clean.wav</code></pre>
+<p>Each command prints one JSON line with <code>passed</code> and <code>findings</code>. Exit 0 pass, 1 fail, 2 missing tool or bad input.</p>
+<h2>Not checked</h2>
+<p>Artefacts like an underwater voice, room echo and sibilance. Listen to the result.</p>
+<h2>Install</h2>
+<ol class="steps">
+<li>Install <a href="https://docs.astral.sh/uv/">uv</a>, and the free <a href="https://github.com/storytold">ArtCraft</a> apps or FFmpeg.</li>
+<li>Install the checker: <pre><code>uv tool install git+https://github.com/SendhyKurniawan/creator-skills</code></pre></li>
+<li>Copy the <code>audio-cleanup-qa</code> folder from <a href="https://github.com/SendhyKurniawan/creator-skills/tree/master/skills"><code>skills/</code></a> into <code>~/.claude/skills/</code>, plus <code>artcraft</code>.</li>
+<li>Run <code>creator-skills doctor</code> to see what it found.</li>
+</ol>
+<p>Full agent instructions: <a href="https://github.com/SendhyKurniawan/creator-skills/blob/master/skills/audio-cleanup-qa/SKILL.md">skills/audio-cleanup-qa/SKILL.md</a>.</p>
+</article>
+<section>
+<h2>Related skills</h2>
+<div class="grid"><a class="card" href="../../skills/loudness-qa/"><h3>loudness-qa</h3><p>Too quiet, too loud or clipping? Checks LUFS, true peak and loudness range, and makes a normalized copy.</p></a><a class="card" href="../../skills/music-ducking-qa/"><h3>music-ducking-qa</h3><p>Music sits under the voice while someone talks and comes back up in the pauses.</p></a><a class="card" href="../../skills/silence-cut/"><h3>silence-cut</h3><p>Cut the dead air out of talking video, then check no long pause is left.</p></a></div>
+</section>
+</main>
+<footer><p>creator-skills is MIT licensed. Built on <a href="https://github.com/storytold">ArtCraft</a> and
+<a href="https://ffmpeg.org/">FFmpeg</a>. Source on <a href="https://github.com/SendhyKurniawan/creator-skills">GitHub</a>.</p></footer>
+</body>
+</html>
