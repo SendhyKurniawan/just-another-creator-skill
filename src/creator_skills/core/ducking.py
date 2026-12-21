@@ -18,7 +18,9 @@ def check_ducking(
 ) -> Report:
     """Music sits min_gap_db under the voice while it speaks, and comes back up min_recover_db in long gaps."""
     if abs(len(voice.rms_db) - len(music.rms_db)) > 1 or voice.step_s != music.step_s:
-        raise ValueError("voice and music stems differ in length; export both over the same range")
+        raise ValueError(
+            f"voice and music stems differ in length ({len(voice.rms_db)} vs {len(music.rms_db)} windows); export both over the same range"
+        )
     n = min(len(voice.rms_db), len(music.rms_db))
     speech = [v > gate_db for v in voice.rms_db[:n]]
     if not any(speech):

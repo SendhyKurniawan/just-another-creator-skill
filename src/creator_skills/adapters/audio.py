@@ -2,7 +2,7 @@ import json
 import re
 from pathlib import Path
 
-from creator_skills.adapters import tools
+from creator_skills.adapters import probe, tools
 from creator_skills.domain import Levels, LoudnessInfo, Segment, Target
 
 # why: EBU R128 absolute gate; ffmpeg says -inf for silence, which is not valid JSON on output
@@ -156,11 +156,10 @@ def duck(voice: Path, music: Path, out: Path, ratio: float = 8.0) -> Path:
     for p in (voice, music):
         if not p.is_file():
             raise FileNotFoundError(p)
-    graph = (
-        f"[1:a:0]apad[p];[p][0:a:0]sidechaincompress=threshold=0.03:ratio={ratio}:attack=20:release=400[m]"
-    )
+    # why: sidechaincompress can drop the tail of a stem; pad both inputs and cut to the music's length
+    graph = f"[1:a:0]apad[m];[0:a:0]apad[v];[m][v]sidechaincompress=threshold=0.03:ratio={ratio}:attack=20:release=400[o]"
     tools.run(
         _ffmpeg(), "-v", "error", "-y", "-i", str(voice), "-i", str(music),
-        "-filter_complex", graph, "-map", "[m]", "-shortest", str(out),
+        "-filter_complex", graph, "-map", "[o]", "-t", str(probe.probe(music).duration_s), str(out),
     )  # fmt: skip
     return out
