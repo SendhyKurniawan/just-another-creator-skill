@@ -1,3 +1,4 @@
+import itertools
 import json
 import shutil
 import tempfile
@@ -65,15 +66,20 @@ def burn_in(video: Path, srt: Path, out: Path, backends: tuple[str, ...] = BACKE
     return _first_working(jobs, out, backends)
 
 
+TICKS_PER_S = 254016000000
+
+
 def _reframe_filmcraft(plan: CropPlan, video: Path, out: Path, work: Path) -> None:
     src = probe.probe(video)
     sw, sh = src.width or plan.w, src.height or plan.h
     s = plan.out_w / plan.w
-    k = plan.keys[0]
     # why: Motion places the source centre at `position`; shift it so the crop box centre lands on the frame centre
     pos = [
-        plan.out_w / 2 - (k.x + plan.w / 2 - sw / 2) * s,
-        plan.out_h / 2 - (k.y + plan.h / 2 - sh / 2) * s,
+        [
+            plan.out_w / 2 - (k.x + plan.w / 2 - sw / 2) * s,
+            plan.out_h / 2 - (k.y + plan.h / 2 - sh / 2) * s,
+        ]
+        for k in plan.keys
     ]
     # why: a fresh headless project gives the imported clip id 1 and its video track item id 6
     steps = [
@@ -81,19 +87,47 @@ def _reframe_filmcraft(plan: CropPlan, video: Path, out: Path, work: Path) -> No
         ("file.newSequenceFromClip", {"items": [1]}),
         ("sequence.settings", {"width": plan.out_w, "height": plan.out_h}),
         ("effects.setParam", {"clip": 6, "effect": "motion", "param": "scale", "value": s * 100}),
-        ("effects.setParam", {"clip": 6, "effect": "motion", "param": "position", "value": pos}),
-        ("file.exportMedia", {"path": str(out), "format": "h264"}),
     ]
+    if len(pos) == 1:
+        steps.append(
+            ("effects.setParam", {"clip": 6, "effect": "motion", "param": "position", "value": pos[0]})
+        )
+    else:
+        ticks = [round(k.t_s * TICKS_PER_S) for k in plan.keys]
+        for t, v in zip(ticks, pos, strict=True):
+            p = {"clip": 6, "effect": "motion", "param": "position", "value": v, "time": t, "keyframe": True}
+            steps.append(("effects.setParam", p))
+        # why: keyframes may default to bezier easing; the ADR wants a straight line between keys
+        for t in ticks:
+            p = {
+                "clip": 6,
+                "effect": "motion",
+                "param": "position",
+                "mediaTime": t,
+                "interpolation": "linear",
+            }
+            steps.append(("effects.setInterpolation", p))
+    steps.append(("file.exportMedia", {"path": str(out), "format": "h264"}))
     script = work / "reframe.jsonl"
     script.write_text("\n".join(json.dumps({"id": i, "params": p}) for i, p in steps), encoding="utf-8")
     artcraft.run("filmcraft", "run", str(script))
+
+
+def _track_expr(keys: list[tuple[float, int]]) -> str:
+    """ffmpeg expression of t: straight lines between (time, value) keys, held before the first and after the last."""
+    parts = [str(keys[0][1])]
+    for (t0, v0), (t1, v1) in itertools.pairwise(keys):
+        parts.append(f"{v1 - v0}*clip((t-{t0})/{t1 - t0},0,1)")
+    return "+".join(parts).replace("+-", "-")
 
 
 def _reframe_ffmpeg(plan: CropPlan, video: Path, out: Path) -> None:
     exe = tools.find("ffmpeg")
     if exe is None:
         raise tools.ToolMissing("ffmpeg not found; install FFmpeg or set CREATOR_SKILLS_FFMPEG")
-    vf = f"crop={plan.w}:{plan.h}:{plan.keys[0].x}:{plan.keys[0].y},scale={plan.out_w}:{plan.out_h},setsar=1"
+    x = _track_expr([(k.t_s, k.x) for k in plan.keys])
+    y = _track_expr([(k.t_s, k.y) for k in plan.keys])
+    vf = f"crop={plan.w}:{plan.h}:'{x}':'{y}',scale={plan.out_w}:{plan.out_h},setsar=1"
     tools.run(
         exe,
         *("-v", "error", "-y", "-i", str(video), "-vf", vf),

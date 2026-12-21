@@ -94,6 +94,26 @@ def test_reframe_crops_where_the_plan_says(red_blue, tmp_path, backend, focus, l
     assert (_colour(out, 480, 960), _colour(out, 600, 960)) == (left, right)
 
 
+def _colours_at(video, at_s: float) -> str:
+    """'red' or 'blue' at the centre of the frame at at_s."""
+    raw = subprocess.run(
+        [FFMPEG, "-v", "error", "-ss", str(at_s), "-i", str(video), "-frames:v", "1"]
+        + ["-vf", "crop=2:2:540:960", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+        check=True,
+        capture_output=True,
+    ).stdout
+    return "red" if raw[0] > raw[2] else "blue"
+
+
+@pytest.mark.parametrize("backend", BACKENDS)
+def test_reframe_moves_crop_between_keys(red_blue, tmp_path, backend):
+    # why: the crop is 608 wide on a 960/960 split; at focus 0.2 it is all red, at 0.8 all blue
+    plan = crop_plan(probe.probe(red_blue), specs.target("youtube-shorts"), [(0.0, 0.2), (1.9, 0.8)])
+    out = render.reframe(plan, tmp_path / "v.mp4", backends=(backend,))
+    assert (_colours_at(out, 0.1), _colours_at(out, 1.8)) == ("red", "blue")
+    assert _colours_at(out, 0.1) != _colours_at(out, 1.8)
+
+
 def test_reframe_missing_source_raises(tmp_path):
     plan = CropPlan(str(tmp_path / "nope.mp4"), 608, 1080, 1080, 1920, (CropKey(0.0, 0, 0),))
     with pytest.raises(FileNotFoundError):
