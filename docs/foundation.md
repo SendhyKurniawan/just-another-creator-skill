@@ -31,6 +31,7 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | adapters | `creator_skills.adapters.probe` | reading media | `probe(path: Path) -> MediaInfo` (FilmCraft `probe` first, ffprobe fallback; raises `ToolMissing` if neither) | both JSON shapes |
 | adapters | `creator_skills.adapters.specs` | platform data | `target(name: str) -> Target`, `names() -> list[str]` | JSON file |
 | adapters | `creator_skills.adapters.audio` | loudness I/O | `measure(path) -> LoudnessInfo`, `normalize(path, target, out) -> Path` (ffmpeg loudnorm, two-pass linear), `silences(path, noise_db=-35.0, min_s=0.5) -> list[Segment]` (ffmpeg silencedetect) | ffmpeg filters, log parsing |
+| adapters | `creator_skills.adapters.image` | reading still images | `probe(path) -> ImageInfo` (ffprobe; ADR 0012) | pixel formats |
 | adapters | `creator_skills.adapters.captions` | caption files | `read(path) -> Captions`, `write(caps, out) -> Path` (SRT) | SRT format |
 | adapters | `creator_skills.adapters.chapters` | chapter list files | `read(path) -> list[Chapter]`, `write(chapters, out) -> Path` | description format |
 | adapters | `creator_skills.adapters.cutlist` | cut list files | `read(path, source) -> CutList` (one `START END` a line), `read_focus(path) -> list[tuple[float, float]]` (one `TIME FOCUS` a line) | time formats |
@@ -54,6 +55,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0004 Runtime is stdlib only; dev uses pytest, ruff, static-ffmpeg (rejected: runtime deps like ffmpeg-python).
 - 0006 Captions carry their path; SRT I/O in `adapters.captions`; render starts as `burn_in` (rejected: loose path argument; a general render plan before it is needed).
 - 0007 One fixed crop a clip: CropPlan, `core.vertical.crop_plan`, `render.reframe` (rejected: general render plan; subject tracking; moving crops).
+- 0012 Images: ImageInfo, `adapters.image.probe` via ffprobe (rejected: PhotoCraft info first, no format or alpha; reuse MediaInfo).
 - 0010 Chapters: Chapter, `core.chapters.check_chapters`, `adapters.chapters` (rejected: FilmCraft project markers; metadata chapters; a target).
 - 0009 Moving crop from focus keys: CropKey, CropPlan.keys, `crop_plan(focus=...)`, `cutlist.read_focus`, keyframed reframe (rejected: automatic tracking; a second plan type; eased motion).
 - 0011 Silence cut: `audio.silences`, `core.silence`, reuse `render.cut` (rejected: FilmCraft transcript route in CLI; filler words in CLI; a target; a Silence type).

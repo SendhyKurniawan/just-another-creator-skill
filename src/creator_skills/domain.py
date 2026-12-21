@@ -107,3 +107,13 @@ class CutList:
 class Chapter:
     start_s: float
     title: str
+
+
+@dataclass(frozen=True)
+class ImageInfo:
+    path: str
+    width: int
+    height: int
+    format: str
+    has_alpha: bool
+    size_bytes: int
