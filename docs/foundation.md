@@ -75,6 +75,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | chapters-qa | + domain Chapter, core.chapters, adapters.chapters, cli `chapters-qa`, skills/chapters-qa; reuses probe | built |
 | silence-cut | core.silence, adapters.audio (silences), adapters.render (cut), cli `silence-cut`, `silence-qa`, skills/silence-cut | built |
 | design skills | later: adapters.playwright, core.layout checks | later |
+| thumbnail-pack | core.thumbnail, adapters.thumbnail, adapters.image, cli `thumbnail-qa`, `thumbnail`, skills/thumbnail-pack (ADR 0015) | proposed |
 
 ## Load test (2026-12-20)
 
