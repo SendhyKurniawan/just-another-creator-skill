@@ -1,6 +1,6 @@
 # Transcribe, moments, shape: Transcript file, rule scores, edge-safe cut lists
 
-Status: proposed (2026-12-21)
+Status: accepted (2026-12-21)
 
 ## Decision
 - Domain (appended, nothing else changes). `Word` (ADR 0021) is reused. New:
