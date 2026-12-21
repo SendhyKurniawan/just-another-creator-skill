@@ -42,3 +42,22 @@ def test_no_audio_is_a_clear_failure(clips):
 def test_silence_is_floored_not_inf():
     log = '{\n"input_i" : "-inf",\n"input_tp" : "-inf",\n"input_lra" : "0.00",\n"input_thresh" : "-70.00"\n}'
     assert audio.parse_loudnorm(log)["input_i"] == audio.FLOOR_DB
+
+
+def test_silences_finds_the_gap(speech):
+    (gap,) = audio.silences(speech["gap"])
+    assert (round(gap.start_s, 1), round(gap.end_s, 1)) == (1.0, 2.5)
+
+
+def test_open_silence_ends_at_duration(speech):
+    (tail,) = audio.silences(speech["tail"])
+    assert round(tail.start_s, 1) == 1.0 and round(tail.end_s, 1) == 3.0
+
+
+def test_min_s_ignores_short_gaps(speech):
+    assert audio.silences(speech["gap"], min_s=2.0) == []
+
+
+def test_silences_no_audio_is_a_clear_failure(clips):
+    with pytest.raises(tools.ToolFailed):
+        audio.silences(clips["noaudio"])

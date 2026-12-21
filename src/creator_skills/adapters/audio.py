@@ -3,7 +3,7 @@ import re
 from pathlib import Path
 
 from creator_skills.adapters import tools
-from creator_skills.domain import LoudnessInfo, Target
+from creator_skills.domain import LoudnessInfo, Segment, Target
 
 # why: EBU R128 absolute gate; ffmpeg says -inf for silence, which is not valid JSON on output
 FLOOR_DB = -70.0
@@ -95,3 +95,35 @@ def normalize(path: Path, target: Target, out: Path) -> Path:
         str(out),
     )
     return out
+
+
+def silences(path: Path, noise_db: float = -35.0, min_s: float = 0.5) -> list[Segment]:
+    """Silent ranges of the first audio track (ffmpeg silencedetect). One open at the end runs to the file's duration."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    try:
+        log = tools.run(
+            _ffmpeg(),
+            "-hide_banner",
+            "-nostats",
+            "-i",
+            str(path),
+            "-map",
+            "0:a:0",
+            "-af",
+            f"silencedetect=noise={noise_db}dB:d={min_s}",
+            "-f",
+            "null",
+            "-",
+            stderr=True,
+        )
+    except tools.ToolFailed as e:
+        if "matches no streams" in str(e):
+            raise tools.ToolFailed(f"{path.name} has no audio track") from e
+        raise
+    starts = [max(float(m), 0.0) for m in re.findall(r"silence_start: (-?[\d.]+)", log)]
+    ends = [float(m) for m in re.findall(r"silence_end: ([\d.]+)", log)]
+    if len(starts) > len(ends):
+        h, m, sec = re.search(r"Duration: (\d+):(\d+):([\d.]+)", log).groups()
+        ends.append(int(h) * 3600 + int(m) * 60 + float(sec))
+    return [Segment(a, b) for a, b in zip(starts, ends)]

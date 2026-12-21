@@ -29,3 +29,21 @@ def clips(tmp_path_factory) -> dict[str, Path]:
     made = {name: _make(d / f"{name}.mp4", src, audio=True) for name, src in CLIPS.items()}
     made["noaudio"] = _make(d / "noaudio.mp4", CLIPS["good"], audio=False)
     return made
+
+
+def _speech(out: Path, gaps: str, seconds: int) -> Path:
+    # why: a tone with gaps stands in for speech with pauses; volume expression mutes the gap ranges
+    tone = f"sine=frequency=440:sample_rate=48000,volume='if({gaps},0,1)':eval=frame"
+    cmd = [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10"]
+    cmd += ["-f", "lavfi", "-i", tone, "-t", str(seconds), "-c:v", "libx264", "-pix_fmt", "yuv420p"]
+    subprocess.run([*cmd, "-c:a", "aac", str(out)], check=True)
+    return out
+
+
+@pytest.fixture(scope="session")
+def speech(tmp_path_factory) -> dict[str, Path]:
+    d = tmp_path_factory.mktemp("speech")
+    return {
+        "gap": _speech(d / "gap.mp4", "between(t,1,2.5)", 4),
+        "tail": _speech(d / "tail.mp4", "gte(t,1)", 3),
+    }
