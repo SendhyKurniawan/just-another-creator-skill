@@ -182,14 +182,16 @@ def _hum(path: Path) -> tuple[int | None, float]:
 
 def health(path: Path) -> AudioHealth:
     """Noise floor, speech level, mains hum, clipping and DC offset of the first audio track (ffmpeg only)."""
-    graph = f"asetnsamples=n={WINDOW_SAMPLES}:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-"
+    whole = _overall(path, "")
+    dc = whole.get("DC offset", 0.0)
+    # why: a DC offset adds to every window's RMS and would read as a loud noise floor
+    graph = f"dcshift=shift={-dc},asetnsamples=n={WINDOW_SAMPLES}:p=0,astats=metadata=1:reset=1,ametadata=print:key=lavfi.astats.Overall.RMS_level:file=-"
     windows = sorted(
         _db(m) for m in re.findall(r"RMS_level=(-?[\d.]+|-?inf)", _audio_run(path, graph, stderr=False))
     )
     if not windows:
         raise tools.ToolFailed(f"{path.name} is too short to measure")
     n = max(1, len(windows) // 10)
-    whole = _overall(path, "")
     peak_stuck = (
         int(whole.get("Peak count", 0)) if whole.get("Peak level dB", NOISE_FLOOR_DB) >= CLIP_PEAK_DB else 0
     )
@@ -201,7 +203,7 @@ def health(path: Path) -> AudioHealth:
         hum_hz,
         hum_db,
         peak_stuck,
-        whole.get("DC offset", 0.0),
+        dc,
     )
 
 

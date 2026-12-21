@@ -218,7 +218,7 @@ def _clean_filmcraft(video: Path, plan: FixPlan, out: Path, work: Path) -> None:
     if plan.denoise:
         repair |= {"repair.noise.on": True, "repair.noise.amount": 50}
     if plan.hum_hz:
-        repair |= {"repair.humHz": plan.hum_hz}
+        repair |= {"repair.dehum.on": True, "repair.humHz": plan.hum_hz}
     if plan.remove_dc:
         raise tools.ToolFailed("filmcraft has no DC offset repair")
     steps = [

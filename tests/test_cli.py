@@ -265,3 +265,34 @@ def test_silence_cut_keep_too_big_exits_2(capsys, speech, tmp_path):
 def test_silence_qa_no_audio_exits_2(capsys, clips):
     code, out = run(capsys, "silence-qa", str(clips["noaudio"]), "--max-pause", "1")
     assert code == 2 and "audio track" in out["message"]
+
+
+def test_cleanup_qa_clean_voice_passes(capsys, voices):
+    code, out = run(capsys, "cleanup-qa", str(voices["clean"]))
+    assert (code, out["passed"]) == (0, True)
+
+
+@pytest.mark.parametrize(
+    "name,check", [("noisy", "noise_floor"), ("hum50", "hum"), ("clipped", "clipping"), ("dc", "dc_offset")]
+)
+def test_cleanup_qa_names_the_problem(capsys, voices, name, check):
+    code, out = run(capsys, "cleanup-qa", str(voices[name]))
+    assert code == 1 and check in {f["check"] for f in out["findings"] if not f["ok"]}
+
+
+@pytest.mark.parametrize("name", ["noisy", "hum60", "dc"])
+def test_cleanup_qa_fix_proves_the_repair(capsys, voices, tmp_path, name):
+    code, out = run(capsys, "cleanup-qa", str(voices[name]), "--fix", str(tmp_path / "fixed.wav"))
+    assert (code, out["passed"]) == (0, True), out
+    assert out["after"]["speech_db"] > out["before"]["speech_db"] - 3
+
+
+def test_cleanup_qa_clipping_has_no_fix(capsys, voices, tmp_path):
+    fixed = tmp_path / "fixed.wav"
+    code, _ = run(capsys, "cleanup-qa", str(voices["clipped"]), "--fix", str(fixed))
+    assert code == 1 and not fixed.exists()
+
+
+def test_cleanup_qa_no_audio_exits_2(capsys, clips):
+    code, out = run(capsys, "cleanup-qa", str(clips["noaudio"]))
+    assert code == 2 and "audio track" in out["message"]
