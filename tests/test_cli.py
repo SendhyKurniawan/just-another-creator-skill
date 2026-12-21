@@ -4,7 +4,7 @@ import subprocess
 import pytest
 from conftest import FFMPEG
 
-from creator_skills.adapters import specs
+from creator_skills.adapters import cutlist, specs
 from creator_skills.cli import main
 
 
@@ -653,3 +653,18 @@ def test_alert_qa_names_overflow(capsys, alpha_clips):
 
 def test_doctor_has_stream_scenes_flag(capsys):
     assert "can_stream_scenes" in run(capsys, "doctor")[1]
+    assert "can_scenes" in run(capsys, "doctor")[1]
+
+
+def test_scenes_writes_a_cut_list_reel_can_read(capsys, blocks, tmp_path):
+    out_file = tmp_path / "shots.txt"
+    code, out = run(capsys, "scenes", str(blocks), "--out", str(out_file))
+    assert (code, out["count"]) == (0, 3)
+    got = cutlist.read(out_file, str(blocks))
+    assert [round(s.start_s) for s in got.segments] == [0, 2, 5]
+
+
+@pytest.mark.parametrize("flag", [["--threshold", "2"], ["--min-shot", "-1"]])
+def test_scenes_bad_flag_exits_2(capsys, blocks, tmp_path, flag):
+    code, out = run(capsys, "scenes", str(blocks), "--out", str(tmp_path / "s.txt"), *flag)
+    assert (code, out["error"]) == (2, "ValueError")
