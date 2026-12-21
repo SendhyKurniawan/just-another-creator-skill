@@ -156,9 +156,11 @@ def duck(voice: Path, music: Path, out: Path, ratio: float = 8.0) -> Path:
     for p in (voice, music):
         if not p.is_file():
             raise FileNotFoundError(p)
-    graph = f"[1:a:0][0:a:0]sidechaincompress=threshold=0.03:ratio={ratio}:attack=20:release=400[m]"
+    graph = (
+        f"[1:a:0]apad[p];[p][0:a:0]sidechaincompress=threshold=0.03:ratio={ratio}:attack=20:release=400[m]"
+    )
     tools.run(
         _ffmpeg(), "-v", "error", "-y", "-i", str(voice), "-i", str(music),
-        "-filter_complex", graph, "-map", "[m]", str(out),
+        "-filter_complex", graph, "-map", "[m]", "-shortest", str(out),
     )  # fmt: skip
     return out
