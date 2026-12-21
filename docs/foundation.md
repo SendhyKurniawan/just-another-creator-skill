@@ -35,6 +35,9 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | adapters | `creator_skills.adapters.chapters` | chapter list files | `read(path) -> list[Chapter]`, `write(chapters, out) -> Path` | description format |
 | adapters | `creator_skills.adapters.cutlist` | cut list files | `read(path, source) -> CutList` (one `START END` a line), `read_focus(path) -> list[tuple[float, float]]` (one `TIME FOCUS` a line) | time formats |
 | adapters | `creator_skills.adapters.render` | making files | `burn_in(video, srt, out) -> Path`, `reframe(plan: CropPlan, out) -> Path`, `cut(cuts: CutList, out) -> Path` (FilmCraft `run` script first, ffmpeg fallback; ADR 0006, 0007, 0008, 0009) | both backends |
+| core | `creator_skills.core.end_screen` | YouTube end screen rules | `check_end_screen(info: MediaInfo, outro_start_s: float, stats: Sequence[SlotStats]) -> Report`, `DEFAULT_SLOTS` | outro window, quiet limits |
+| adapters | `creator_skills.adapters.frames` | pixel reads | `slot_stats(path, slots, start_s, rate=2.0) -> list[SlotStats]` (ffmpeg pipe) | crop, sampling, motion and edge maths |
+| adapters | `creator_skills.adapters.render` (outro) | appending an outro | `outro(video, out, seconds) -> Path` (ffmpeg only, ADR 0016) | matte and concat graph |
 | features | `creator_skills.cli` | the command line | `creator-skills <skill> ...` prints ONE JSON line, exit 0 pass / 1 fail / 2 tool missing | argparse |
 | skills | `skills/artcraft/SKILL.md` | HOW to drive ArtCraft: setup, MCP connect, live vs headless, ground rules, troubleshooting (remade, compact, credited) | text | — |
 | skills | `skills/<name>/SKILL.md` | WHAT good work is: workflow, craft rules, checks. Says "drive the app with the artcraft skill" and never repeats control details | text; calls the CLI | — |
@@ -57,7 +60,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0010 Chapters: Chapter, `core.chapters.check_chapters`, `adapters.chapters` (rejected: FilmCraft project markers; metadata chapters; a target).
 - 0009 Moving crop from focus keys: CropKey, CropPlan.keys, `crop_plan(focus=...)`, `cutlist.read_focus`, keyframed reframe (rejected: automatic tracking; a second plan type; eased motion).
 - 0011 Silence cut: `audio.silences`, `core.silence`, reuse `render.cut` (rejected: FilmCraft transcript route in CLI; filler words in CLI; a target; a Silence type).
-- 0016 End screen and outro: Slot/SlotStats, `core.end_screen`, `adapters.frames`, `render.outro` (rejected: EffectCraft adapter function; custom slots; scene detection for the outro start; a target) — proposed.
+- 0016 End screen and outro: Slot/SlotStats, `core.end_screen`, `adapters.frames`, `render.outro` (rejected: EffectCraft adapter function; custom slots; scene detection for the outro start; a target) — accepted.
 - 0008 Cut lists: CutList, `adapters.cutlist`, `core.reel.check_cutlist(cuts, info, target)`, `render.cut` (rejected: several sources; transitions; automatic highlight picking; reordering).
 
 ## Feature map
@@ -73,7 +76,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | highlight-reel | + domain Segment/CutList, core.reel, adapters.cutlist, adapters.render (cut), cli `reel`, skills/highlight-reel; reuses check_export | built |
 | chapters-qa | + domain Chapter, core.chapters, adapters.chapters, cli `chapters-qa`, skills/chapters-qa; reuses probe | built |
 | silence-cut | core.silence, adapters.audio (silences), adapters.render (cut), cli `silence-cut`, `silence-qa`, skills/silence-cut | built |
-| end-screen-and-outro-kit | domain Slot/SlotStats, core.end_screen, adapters.frames, adapters.render (outro), cli `end-screen-qa`, `end-screen-build`, skills/end-screen-and-outro-kit | proposed |
+| end-screen-and-outro-kit | domain Slot/SlotStats, core.end_screen, adapters.frames, adapters.render (outro), cli `end-screen-qa`, `end-screen-build`, skills/end-screen-and-outro-kit | built |
 | design skills | later: adapters.playwright, core.layout checks | later |
 
 ## Load test (2026-12-20)

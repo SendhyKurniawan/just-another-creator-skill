@@ -1,6 +1,6 @@
 # End screen and outro: Slot, core.end_screen, adapters.frames, render.outro
 
-Status: proposed (2026-12-21)
+Status: accepted (2026-12-21, COO)
 
 ## Rules checked (official, read 2026-12-21)
 Source: https://support.google.com/youtube/answer/6388789
@@ -20,7 +20,7 @@ Not official (this repo's choice, marked in code and skill): where the slots sit
   - `MIN_VIDEO_S = 25.0`, `OUTRO_MIN_S = 5.0`, `OUTRO_MAX_S = 20.0` (official). `MAX_MOTION`, `MAX_EDGE` (our thresholds, tuned on fixtures).
   - `check_end_screen(info: MediaInfo, outro_start_s: float, stats: Sequence[SlotStats]) -> Report`. Target name `youtube-end-screen`. Findings: `length` (duration >= 25 s), `outro` (outro from `outro_start_s` to the end is 5 to 20 s, start >= 0), `quiet` (every slot has motion <= MAX_MOTION and edge <= MAX_EDGE; names the loud slots; fails with "not measured" when `stats` is empty). Each finding has a fix hint.
 - `adapters.frames` (new, all I/O): `slot_stats(path: Path, slots: Sequence[Slot], start_s: float, rate: float = 2.0) -> list[SlotStats]`. ffmpeg decodes each slot (crop, scale to 32 px wide, gray, `rate` samples a second from `start_s`) as raw bytes through a pipe; stdlib maths gives motion and edge. Raises `ToolMissing` without ffmpeg. FilmCraft has no cheap pixel read, so one backend only.
-- `adapters.render.outro(video: Path, out: Path, seconds: float, backends=BACKENDS) -> Path`: the source followed by `seconds` of flat dark matte (silent if the source has sound), same size and frame rate. FilmCraft first (`run` script: `file.import`, `file.newSequenceFromClip`, `file.newColorMatte`, `timeline.place`, `file.exportMedia`), ffmpeg fallback (`color`, `anullsrc`, `concat`). Appended at the end of `render.py`, uses `_first_working`.
+- `adapters.render.outro(video: Path, out: Path, seconds: float) -> Path`: the source followed by `seconds` of flat dark matte (silent if the source has sound), same size and frame rate. ffmpeg only (`color`, `anullsrc`, `concat`); see Consequences. Appended at the end of `render.py`.
 - CLI, appended to `cli.py`:
   - `end-screen-qa FILE --outro-start S`: `probe`, `slot_stats` (only when `outro_start` is inside the video), `check_end_screen`.
   - `end-screen-build VIDEO --out OUT [--seconds 10]`: refuse `--seconds` outside 5 to 20 (exit 2), `render.outro`, then the same QA on OUT with `outro_start` = the source duration.
@@ -37,4 +37,4 @@ Not official (this repo's choice, marked in code and skill): where the slots sit
 - A `Target` entry: the rules are about the end of one video, not a delivery format. `check_export` is not reused for the same reason; chain `export-qa` for the format.
 
 ## Consequences
-Additive: two types, one core module, one adapter module, one render function, two commands, one doctor flag. No existing interface changes. The motion and edge thresholds are heuristics and can be tuned without an ADR. Needs the owner's OK before building.
+Additive: two types, one core module, one adapter module, one render function, two commands, one doctor flag. No existing interface changes. The motion and edge thresholds are heuristics and can be tuned without an ADR. FilmCraft route dropped (COO ruling): `file.newColorMatte` makes a bin item whose id a `run` script cannot read back, and a guessed id is not allowed. `render.outro` is therefore ffmpeg only, with no `backends` argument. It can return when FilmCraft can name the matte id.

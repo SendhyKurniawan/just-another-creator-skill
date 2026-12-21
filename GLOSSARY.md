@@ -14,3 +14,4 @@
 - **Segment**: one time range (start, end in seconds) of a source video. **CutList**: the segments of one source, in the order the reel plays them. Also called: range, cut list file, EDL.
 - **Reel**: one clip made by joining the segments of a cut list. Also called: highlight reel, supercut.
 - **Pause**: a stretch of audio quieter than a noise level (dB) for at least a minimum time. It is a `Segment`. **Keep**: the silence left on each side of a cut pause so words are not clipped. Also called: silence, dead air.
+- **Slot**: a box on the frame, in fractions (0 to 1), kept empty for a YouTube end screen element. **SlotStats**: how busy a slot is: motion (change between samples) and edge (detail). **Outro**: the last 5 to 20 s of a video where end screen elements show. Also called: end card, end slate.
