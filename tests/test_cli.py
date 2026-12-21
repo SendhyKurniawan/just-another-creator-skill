@@ -265,3 +265,24 @@ def test_silence_cut_keep_too_big_exits_2(capsys, speech, tmp_path):
 def test_silence_qa_no_audio_exits_2(capsys, clips):
     code, out = run(capsys, "silence-qa", str(clips["noaudio"]), "--max-pause", "1")
     assert code == 2 and "audio track" in out["message"]
+
+
+def test_ducking_qa_flat_music_fails_ducked_passes(capsys, stems):
+    code, out = run(capsys, "ducking-qa", str(stems["voice"]), str(stems["flat"]))
+    assert code == 1 and "duck-depth" in {f["check"] for f in out["findings"] if not f["ok"]}
+    code, out = run(capsys, "ducking-qa", str(stems["voice"]), str(stems["ducked"]))
+    assert (code, out["passed"]) == (0, True)
+
+
+def test_duck_fixes_flat_music(capsys, stems, tmp_path):
+    out_file = tmp_path / "music.wav"
+    code, out = run(capsys, "duck", str(stems["voice"]), str(stems["flat"]), "--out", str(out_file))
+    assert (code, out["passed"]) == (0, True) and out_file.is_file()
+
+
+def test_ducking_qa_silent_voice_exits_2(capsys, stems, tmp_path):
+    quiet = tmp_path / "q.wav"
+    cmd = [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc=r=48000", "-t", "6", str(quiet)]
+    subprocess.run(cmd, check=True)
+    code, out = run(capsys, "ducking-qa", str(quiet), str(stems["flat"]))
+    assert code == 2 and "no speech" in out["message"]

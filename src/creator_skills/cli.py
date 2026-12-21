@@ -8,6 +8,7 @@ from pathlib import Path
 
 from creator_skills.adapters import artcraft, audio, captions, chapters, cutlist, probe, render, specs, tools
 from creator_skills.core.chapters import check_chapters
+from creator_skills.core.ducking import check_ducking
 from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
 from creator_skills.core.reel import check_cutlist
@@ -112,7 +113,22 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_reframe": bool(found["filmcraft-cli"] or found["ffmpeg"]),
         "can_cut": bool(found["filmcraft-cli"] or found["ffmpeg"]),
         "can_silence_cut": bool(found["ffmpeg"]),
+        "can_duck": bool(found["ffmpeg"] and found["ffprobe"]),
     }, 0 if can_probe else 2
+
+
+def _report(report, **extra) -> tuple[dict, int]:
+    return {**asdict(report), "passed": report.passed, **extra}, 0 if report.passed else 1
+
+
+def _ducking_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    voice, music = audio.levels(Path(a.voice)), audio.levels(Path(a.music))
+    return _report(check_ducking(voice, music, a.min_gap_db, a.min_recover_db, a.gate))
+
+
+def _duck(a: argparse.Namespace) -> tuple[dict, int]:
+    out = audio.duck(Path(a.voice), Path(a.music), Path(a.out), a.ratio)
+    return _report(check_ducking(audio.levels(Path(a.voice)), audio.levels(out)), file=str(out))
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -174,6 +190,29 @@ def _parser() -> argparse.ArgumentParser:
     sa.add_argument("--max-pause", type=float, required=True, help="longest allowed pause, in seconds")
     sa.add_argument("--noise", type=float, default=-35.0, help="loudness in dB below which sound is silence")
     sa.set_defaults(run=_silence_qa)
+    dq = sub.add_parser(
+        "ducking-qa", help="check the music stem sits under the voice stem and returns in gaps"
+    )
+    dq.add_argument("voice")
+    dq.add_argument("music")
+    dq.add_argument(
+        "--min-gap-db", type=float, default=10.0, help="music this far under the voice while it speaks"
+    )
+    dq.add_argument(
+        "--min-recover-db", type=float, default=6.0, help="music this much louder in gaps than under speech"
+    )
+    dq.add_argument(
+        "--gate", type=float, default=-45.0, help="voice level in dB above which someone is speaking"
+    )
+    dq.set_defaults(run=_ducking_qa)
+    dk = sub.add_parser(
+        "duck", help="duck the music stem under the voice stem (ffmpeg), then check the result"
+    )
+    dk.add_argument("voice")
+    dk.add_argument("music")
+    dk.add_argument("--out", required=True, help="the ducked music stem")
+    dk.add_argument("--ratio", type=float, default=8.0, help="compression ratio: higher ducks deeper")
+    dk.set_defaults(run=_duck)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)
