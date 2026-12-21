@@ -14,6 +14,7 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 - **Chapter**: start_s, title (ADR 0010).
 - **Segment**: start_s, end_s. **CutList**: source + segments, in play order (ADR 0008).
 - **Levels**: path, step_s, rms_db per window of a stem (ADR 0013).
+- **AlphaInfo**: path, codec, pix_fmt, has_alpha (what a file claims). **Box**: x0, y0, x1, y1 pixels, edges inclusive (ADR 0018).
 
 ## Modules (layers import only downward)
 
@@ -42,6 +43,9 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | core | `creator_skills.core.end_screen` | YouTube end screen rules | `check_end_screen(info: MediaInfo, outro_start_s: float, stats: Sequence[SlotStats]) -> Report`, `DEFAULT_SLOTS` | outro window, quiet limits |
 | adapters | `creator_skills.adapters.frames` | pixel reads | `slot_stats(path, slots, start_s, rate=2.0) -> list[SlotStats]` (ffmpeg pipe) | crop, sampling, motion and edge maths |
 | adapters | `creator_skills.adapters.render` (outro) | appending an outro | `outro(video, out, seconds) -> Path` (ffmpeg only, ADR 0016) | matte and concat graph |
+| core | `creator_skills.core.lower_third` | lower third rules | `check_lower_third(info, alpha: AlphaInfo, first: Box \| None, shown: Box \| None, plate: Box \| None) -> Report`, `check_batch(rows, infos) -> Report`, `parse_rows(text) -> list[tuple[str, str]]` | alpha truth, safe area, fit, CSV |
+| adapters | `creator_skills.adapters.alpha` | reading alpha | `probe(path) -> AlphaInfo`, `box(path, at_s) -> Box \| None` (ffprobe, ffmpeg alphaextract+bbox; libvpx for VP9; ADR 0018) | pixel formats, decoder choice, log parsing |
+| adapters | `creator_skills.adapters.effects` | shared EffectCraft render | `build_template(builtin, drop, out) -> Path`, `render_template(template, values, out, fmt="prores") -> Path`, `lower_third(name, title, out, fmt="prores", backends=...) -> Path` (EffectCraft first, ffmpeg fallback; ADR 0018) | run scripts, render flags, fallback graph |
 | features | `creator_skills.cli` | the command line | `creator-skills <skill> ...` prints ONE JSON line, exit 0 pass / 1 fail / 2 tool missing | argparse |
 | skills | `skills/artcraft/SKILL.md` | HOW to drive ArtCraft: setup, MCP connect, live vs headless, ground rules, troubleshooting (remade, compact, credited) | text | — |
 | skills | `skills/<name>/SKILL.md` | WHAT good work is: workflow, craft rules, checks. Says "drive the app with the artcraft skill" and never repeats control details | text; calls the CLI | — |
@@ -66,6 +70,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0009 Moving crop from focus keys: CropKey, CropPlan.keys, `crop_plan(focus=...)`, `cutlist.read_focus`, keyframed reframe (rejected: automatic tracking; a second plan type; eased motion).
 - 0011 Silence cut: `audio.silences`, `core.silence`, reuse `render.cut` (rejected: FilmCraft transcript route in CLI; filler words in CLI; a target; a Silence type).
 - 0016 End screen and outro: Slot/SlotStats, `core.end_screen`, `adapters.frames`, `render.outro` (rejected: EffectCraft adapter function; custom slots; scene detection for the outro start; a target) — accepted.
+- 0018 Lower thirds and the shared EffectCraft render adapter: AlphaInfo/Box, `core.lower_third`, `adapters.alpha`, `adapters.effects` (rejected: shipping a template file; trusting pix_fmt for alpha; extending MediaInfo; FilmCraft for alpha) — accepted.
 - 0014 Audio clean-up QA: `AudioHealth`, `FixPlan`, `audio.health`/`audio.clean`, `core.cleanup`, `render.clean_audio` (rejected: FFT in Python; auto declip; sibilance/echo checks; a target; AI denoise).
 - 0013 Music ducking QA: Levels, `core.ducking`, `audio.levels`/`duck`, two stems in (rejected: mixed-file input, which needs AI; FilmCraft generateDucking in the CLI).
 - 0008 Cut lists: CutList, `adapters.cutlist`, `core.reel.check_cutlist(cuts, info, target)`, `render.cut` (rejected: several sources; transitions; automatic highlight picking; reordering).
