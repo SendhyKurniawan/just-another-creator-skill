@@ -1,8 +1,12 @@
 import json
+from dataclasses import MISSING, fields
 from functools import cache
 from importlib.resources import files
 
 from creator_skills.domain import Target
+
+# why: fields with a default in Target may be overridden per target in platforms.json
+_OPTIONAL = {f.name for f in fields(Target) if f.default is not MISSING}
 
 
 @cache
@@ -28,4 +32,5 @@ def target(name: str) -> Target:
         video_codecs=tuple(d["video_codecs"]),
         audio_codecs=tuple(d["audio_codecs"]),
         audio_required=d["audio_required"],
+        **{k: tuple(d[k]) if isinstance(d[k], list) else d[k] for k in _OPTIONAL if k in d},
     )

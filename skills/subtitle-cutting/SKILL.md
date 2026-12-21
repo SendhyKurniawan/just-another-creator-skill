@@ -18,9 +18,9 @@ uvx creator-skills subtitles-qa <file.srt> --target <name>
 ```
 It prints one JSON line with `passed` and `findings`. Each finding has `check`, `ok`, `expected`, `actual` (names the worst cue) and `fix`. Exit 0 pass, 1 fail, 2 for a broken file or bad input.
 
-| Check | Limit (all targets today) | Why |
+| Check | Limit (default; a target may override it, see `targets`) | Why |
 |---|---|---|
-| `line_length` | 42 chars a line | longer lines cross the face or the edge on phones |
+| `line_length` | 42 chars a line (32 on 9:16 targets) | longer lines cross the face or the edge on phones |
 | `lines` | 2 lines a cue | three lines cover too much of the picture |
 | `reading_speed` | 17 chars a second | faster cues are gone before people finish reading |
 | `duration` | 0.8 to 7 s a cue | shorter flashes; longer feels stuck |
