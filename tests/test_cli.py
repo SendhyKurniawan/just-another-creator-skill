@@ -265,3 +265,60 @@ def test_silence_cut_keep_too_big_exits_2(capsys, speech, tmp_path):
 def test_silence_qa_no_audio_exits_2(capsys, clips):
     code, out = run(capsys, "silence-qa", str(clips["noaudio"]), "--max-pause", "1")
     assert code == 2 and "audio track" in out["message"]
+
+
+def _emote_src(tmp_path, size="256x256", fmt="rgba"):
+    out = tmp_path / "src.png"
+    cmd = [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", f"color=red@0.5:size={size},format={fmt}"]
+    subprocess.run([*cmd, "-frames:v", "1", str(out)], check=True)
+    return out
+
+
+def test_emote_pack_builds_and_passes(capsys, tmp_path):
+    code, out = run(
+        capsys,
+        "emote-pack",
+        str(_emote_src(tmp_path)),
+        "--kind",
+        "twitch-emote",
+        "--out",
+        str(tmp_path / "o"),
+    )
+    assert (code, out["passed"]) == (0, True)
+    assert sorted(p.name for p in (tmp_path / "o").iterdir()) == ["src-112.png", "src-28.png", "src-56.png"]
+    code, out = run(capsys, "emote-qa", str(tmp_path / "o"), "--kind", "twitch-emote")
+    assert (code, out["passed"]) == (0, True)
+
+
+def test_emote_pack_rejects_bad_source_and_builds_nothing(capsys, tmp_path):
+    code, out = run(
+        capsys,
+        "emote-pack",
+        str(_emote_src(tmp_path, "64x64")),
+        "--kind",
+        "twitch-emote",
+        "--out",
+        str(tmp_path / "o"),
+    )
+    assert code == 1 and [f["check"] for f in out["findings"] if not f["ok"]] == ["min-size"]
+    assert not (tmp_path / "o").exists()
+
+
+def test_emote_qa_flags_missing_size(capsys, tmp_path):
+    run(
+        capsys,
+        "emote-pack",
+        str(_emote_src(tmp_path)),
+        "--kind",
+        "twitch-badge",
+        "--out",
+        str(tmp_path / "o"),
+    )
+    (tmp_path / "o" / "src-36.png").unlink()
+    code, out = run(capsys, "emote-qa", str(tmp_path / "o"), "--kind", "twitch-badge")
+    assert code == 1 and [f["check"] for f in out["findings"] if not f["ok"]] == ["sizes"]
+
+
+def test_emote_unknown_kind_exits_2(capsys, tmp_path):
+    code, out = run(capsys, "emote-qa", str(tmp_path), "--kind", "myspace")
+    assert code == 2 and "twitch-emote" in out["message"]

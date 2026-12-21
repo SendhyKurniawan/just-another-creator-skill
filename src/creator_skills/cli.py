@@ -6,8 +6,21 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from creator_skills.adapters import artcraft, audio, captions, chapters, cutlist, probe, render, specs, tools
+from creator_skills.adapters import (
+    artcraft,
+    audio,
+    captions,
+    chapters,
+    cutlist,
+    emotes,
+    image,
+    probe,
+    render,
+    specs,
+    tools,
+)
 from creator_skills.core.chapters import check_chapters
+from creator_skills.core.emote import check_set, check_source
 from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
 from creator_skills.core.reel import check_cutlist
@@ -115,6 +128,33 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
     }, 0 if can_probe else 2
 
 
+def _kind(name: str):
+    kinds = emotes.load_kinds()
+    if name not in kinds:
+        raise KeyError(f"unknown kind {name!r}; known: {', '.join(sorted(kinds))}")
+    return kinds[name]
+
+
+def _emote_report(paths: dict, kind) -> tuple[dict, int]:
+    report = check_set({s: image.probe(p) for s, p in paths.items()}, kind)
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _emote_pack(a: argparse.Namespace) -> tuple[dict, int]:
+    kind = _kind(a.kind)
+    source = Path(a.source)
+    report = check_source(image.probe(source), kind)
+    if not report.passed:
+        return {**asdict(report), "passed": False}, 1
+    built = emotes.build(source, kind, Path(a.out))
+    return _emote_report(dict(zip(kind.sizes, built, strict=True)), kind)
+
+
+def _emote_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    kind = _kind(a.kind)
+    return _emote_report(emotes.find_set(Path(a.folder), kind), kind)
+
+
 def _parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(prog="creator-skills", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -174,6 +214,17 @@ def _parser() -> argparse.ArgumentParser:
     sa.add_argument("--max-pause", type=float, required=True, help="longest allowed pause, in seconds")
     sa.add_argument("--noise", type=float, default=-35.0, help="loudness in dB below which sound is silence")
     sa.set_defaults(run=_silence_qa)
+    ep = sub.add_parser(
+        "emote-pack", help="turn one square image into a spec-correct emote or badge set, then check it"
+    )
+    ep.add_argument("source")
+    ep.add_argument("--kind", required=True, help="twitch-emote or twitch-badge")
+    ep.add_argument("--out", required=True, help="folder for the PNG files")
+    ep.set_defaults(run=_emote_pack)
+    eq = sub.add_parser("emote-qa", help="check a folder of <name>-<size>.png emote or badge files")
+    eq.add_argument("folder")
+    eq.add_argument("--kind", required=True, help="twitch-emote or twitch-badge")
+    eq.set_defaults(run=_emote_qa)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)
