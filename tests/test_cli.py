@@ -1,6 +1,8 @@
 import json
+import subprocess
 
 import pytest
+from conftest import FFMPEG
 
 from creator_skills.adapters import specs
 from creator_skills.cli import main
@@ -216,3 +218,30 @@ def test_reel_bad_list_fails_before_render(capsys, clips, tmp_path):
     assert (code, out["passed"]) == (1, False)
     assert {f["check"] for f in out["findings"] if not f["ok"]} == {"order"}
     assert not out_file.exists()
+
+
+@pytest.fixture(scope="module")
+def long_clip(tmp_path_factory):
+    out = tmp_path_factory.mktemp("long") / "long.mp4"
+    cmd = [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=5", "-t", "40"]
+    subprocess.run([*cmd, "-c:v", "libx264", "-pix_fmt", "yuv420p", str(out)], check=True)
+    return out
+
+
+def test_chapters_qa_good_list_passes(capsys, long_clip, tmp_path):
+    f = tmp_path / "c.txt"
+    f.write_text("Chapters:\n0:00 Intro\n0:12 Middle\n0:27 End\n", encoding="utf-8")
+    code, out = run(capsys, "chapters-qa", str(f), "--video", str(long_clip))
+    assert (code, out["passed"]) == (0, True)
+
+
+def test_chapters_qa_bad_list_fails_and_fix_normalises(capsys, long_clip, tmp_path):
+    f = tmp_path / "c.txt"
+    f.write_text("0:00 Intro\n0:03 Quick\n0:20 End\n", encoding="utf-8")
+    code, out = run(capsys, "chapters-qa", str(f), "--video", str(long_clip))
+    assert code == 1
+    assert {x["check"] for x in out["findings"] if not x["ok"]} == {"min_length"}
+    fixed = tmp_path / "fixed.txt"
+    f.write_text("Chapters\n0:00 Intro\n0:12 Middle\n0:27 End\n", encoding="utf-8")
+    code, out = run(capsys, "chapters-qa", str(f), "--video", str(long_clip), "--fix", str(fixed))
+    assert code == 0 and fixed.read_text(encoding="utf-8") == "0:00 Intro\n0:12 Middle\n0:27 End\n"

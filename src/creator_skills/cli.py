@@ -6,7 +6,8 @@ import sys
 from dataclasses import asdict
 from pathlib import Path
 
-from creator_skills.adapters import artcraft, audio, captions, cutlist, probe, render, specs, tools
+from creator_skills.adapters import artcraft, audio, captions, chapters, cutlist, probe, render, specs, tools
+from creator_skills.core.chapters import check_chapters
 from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
 from creator_skills.core.reel import check_cutlist
@@ -60,6 +61,14 @@ def _reel(a: argparse.Namespace) -> tuple[dict, int]:
     report = check_cutlist(cuts, probe.probe(Path(a.video)), t)
     if report.passed:
         report = check_export(probe.probe(render.cut(cuts, Path(a.out))), t)
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _chapters_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    items = chapters.read(Path(a.file))
+    if a.fix:
+        items = chapters.read(chapters.write(items, Path(a.fix)))
+    report = check_chapters(items, probe.probe(Path(a.video)))
     return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
 
 
@@ -126,6 +135,13 @@ def _parser() -> argparse.ArgumentParser:
     re_.add_argument("--target", required=True, help="see: creator-skills targets")
     re_.add_argument("--out", required=True)
     re_.set_defaults(run=_reel)
+    cq = sub.add_parser("chapters-qa", help="check a YouTube chapter list against the video")
+    cq.add_argument("file", help="text file, one 'TIME TITLE' a line (0:00 Intro)")
+    cq.add_argument("--video", required=True)
+    cq.add_argument(
+        "--fix", metavar="OUT", help="write the list in clean m:ss form to OUT, then check that copy"
+    )
+    cq.set_defaults(run=_chapters_qa)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)
