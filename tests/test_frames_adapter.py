@@ -53,3 +53,47 @@ def test_seam_seamless_vs_jump(loops):
     assert seam <= 2 * max(steady, 1.0)
     seam, steady = frames.seam(loops["jump"])
     assert seam > 2 * max(steady, 1.0)
+
+
+@pytest.fixture(scope="module")
+def blocks(tmp_path_factory):
+    d = tmp_path_factory.mktemp("blocks")
+    bg = "color=c=0x202020:size=640x360:rate=10:d=6"
+    still = _clip(d, "still.mp4", "color=c=0x202020:size=640x360:rate=10")
+    out = d / "moving.mp4"
+    cmd = [
+        FFMPEG,
+        "-v",
+        "error",
+        "-y",
+        "-f",
+        "lavfi",
+        "-i",
+        bg,
+        "-f",
+        "lavfi",
+        "-i",
+        "color=c=red:size=80x80:rate=10:d=6",
+    ]
+    cmd += ["-filter_complex", "[0][1]overlay=x='t*90':y=140", "-pix_fmt", "yuv420p", str(out)]
+    subprocess.run(cmd, check=True)
+    return {"moving": out, "still": still}
+
+
+def test_motion_x_follows_a_moving_block(blocks):
+    samples = frames.motion_x(blocks["moving"], every_s=0.5)
+    assert [t for t, _ in samples][:3] == [0.0, 0.5, 1.0]
+    for t, x in samples:
+        if t < 5.5:
+            assert x is not None and abs(x - (t * 90 + 40) / 640) < 0.06
+
+
+def test_motion_x_is_none_when_nothing_moves(blocks):
+    assert all(x is None for _, x in frames.motion_x(blocks["still"], every_s=0.5))
+
+
+def test_motion_x_rejects_bad_input(blocks, tmp_path):
+    with pytest.raises(FileNotFoundError):
+        frames.motion_x(tmp_path / "nope.mp4")
+    with pytest.raises(ValueError):
+        frames.motion_x(blocks["still"], every_s=0)

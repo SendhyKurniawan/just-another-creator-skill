@@ -44,3 +44,10 @@ def test_read_focus_bad_line_names_its_number(tmp_path, line):
 def test_read_focus_missing_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         cutlist.read_focus(tmp_path / "nope.txt")
+
+
+def test_write_focus_round_trips(tmp_path):
+    f = tmp_path / "out" / "track.txt"
+    keys = [(0.0, 0.2), (0.5, 0.35), (62.5, 0.8)]
+    assert cutlist.write_focus(keys, f) == f
+    assert cutlist.read_focus(f) == keys

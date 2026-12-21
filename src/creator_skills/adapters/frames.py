@@ -1,4 +1,5 @@
 import itertools
+import statistics
 import subprocess
 from collections.abc import Sequence
 from pathlib import Path
@@ -65,3 +66,46 @@ def seam(path: Path) -> tuple[float, float]:
         raise tools.ToolFailed(f"too few frames in {path.name}")
     mid = sorted(_mean_diff(a, b) for a, b in itertools.pairwise(fr[len(fr) // 3 : 2 * len(fr) // 3 + 1]))
     return _mean_diff(fr[-1], fr[0]), mid[len(mid) // 2]
+
+
+TRACK_W, TRACK_H = 64, 36
+DIFF_LEVEL = 24  # grey levels (0 to 255) a pixel must differ from the background to count
+
+
+def motion_x(path: Path, every_s: float = 0.5, min_area: float = 0.01) -> list[tuple[float, float | None]]:
+    """(time, place across the frame 0 to 1) of what differs from the median background, one sample every_s; None when under min_area of the frame differs."""
+    if every_s <= 0:
+        raise ValueError(f"every_s must be above 0, got {every_s}")
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    exe = tools.find("ffmpeg")
+    if exe is None:
+        raise tools.ToolMissing("ffmpeg not found; install FFmpeg or set CREATOR_SKILLS_FFMPEG")
+    vf = f"fps=1/{every_s},scale={TRACK_W}:{TRACK_H},format=gray"
+    r = subprocess.run(
+        [str(exe), "-v", "error", "-i", str(path), "-vf", vf, "-f", "rawvideo", "-"],
+        check=False,
+        capture_output=True,
+    )
+    if r.returncode:
+        raise tools.ToolFailed(r.stderr.decode("utf-8", "replace").strip() or "ffmpeg failed")
+    size = TRACK_W * TRACK_H
+    shots = [r.stdout[i : i + size] for i in range(0, len(r.stdout) - size + 1, size)]
+    if not shots:
+        raise tools.ToolFailed(f"no frames in {path.name}")
+    # shortcut: a median background assumes a still camera; for a panning camera use a hand-made track, then track-qa
+    base = [statistics.median(col) for col in zip(*shots[:: -(-len(shots) // 200)], strict=True)]
+    out = []
+    for n, shot in enumerate(shots):
+        cols = [0] * TRACK_W
+        for i, (v, b) in enumerate(zip(shot, base, strict=True)):
+            if abs(v - b) > DIFF_LEVEL:
+                cols[i % TRACK_W] += 1
+        total = sum(cols)
+        x = (
+            None
+            if total < min_area * size
+            else (sum(c * (j + 0.5) for j, c in enumerate(cols)) / total) / TRACK_W
+        )
+        out.append((round(n * every_s, 3), x))
+    return out

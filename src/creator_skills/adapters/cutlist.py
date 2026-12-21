@@ -54,3 +54,10 @@ def read_focus(path: Path) -> list[tuple[float, float]]:
                 f"{path.name} line {n}: want 'TIME FOCUS' like '0 0.3' or '1:20 0.75', got {line.strip()!r}"
             ) from None
     return keys
+
+
+def write_focus(keys: list[tuple[float, float]], path: Path) -> Path:
+    """One `TIME FOCUS` line a key, the format read_focus reads."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text("".join(f"{t:g} {f:g}\n" for t, f in keys), encoding="utf-8")
+    return path
