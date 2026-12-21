@@ -15,14 +15,21 @@ uvx creator-skills probe <video>
 ```
 Find where the subject sits across the frame for most of the clip. Write it as a **focus** from 0 (left edge) to 1 (right edge): 0.5 is the centre, 0.3 is a speaker just left of centre.
 
-The crop is fixed for the whole clip. If the subject moves from one side to the other, cut the clip at the move and crop each part with its own focus. For a moving crop, reframe by hand in FilmCraft (Motion position keyframes). Drive the app with the `artcraft` skill.
+If the subject stays put, one focus is enough. If it moves across the frame, write a **track**: look at frames (for example at the start, at each move, at the end), and write one `TIME FOCUS` line per key. Time is seconds or `m:ss`; `#` starts a comment; times must rise and stay inside the clip.
+```
+# pan from the speaker to the guest
+0    0.3
+4.5  0.3
+6    0.75
+```
+The crop holds before the first key and after the last, and moves in a straight line between keys. To switch fast, put two keys close together.
 
 ## 2. Crop and check
 
 ```
-uvx creator-skills vertical <video> --target <name> --out <out.mp4> [--focus 0.5]
+uvx creator-skills vertical <video> --target <name> --out <out.mp4> [--focus 0.5 | --track track.txt]
 ```
-Targets: `youtube-shorts`, `tiktok`, `instagram-reels` (see `uvx creator-skills targets`). It uses FilmCraft when it is installed and falls back to FFmpeg. It prints the export check of the new file: `passed`, `findings`, plus `crop` (the box it took from the source, in source pixels). Exit 0 pass, 1 fail, 2 for bad input or a missing tool.
+Targets: `youtube-shorts`, `tiktok`, `instagram-reels` (see `uvx creator-skills targets`). It uses FilmCraft when it is installed and falls back to FFmpeg. It prints the export check of the new file: `passed`, `findings`, plus `crop` (box size `w`, `h` and the `keys` it used, each `t`, `x`, `y` in source pixels). Exit 0 pass, 1 fail, 2 for bad input or a missing tool.
 
 A failed finding is about the source, not the crop: `duration` (cut the clip shorter), `fps` (re-export the source at a listed rate), `audio` (add a sound track).
 
