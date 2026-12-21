@@ -40,6 +40,7 @@ creator-skills doctor
 | [`shorts-vertical`](skills/shorts-vertical/SKILL.md) | Turns a 16:9 video into a 9:16 Short, TikTok or Reel by cropping where you point, then checks it | `vertical` |
 | [`highlight-reel`](skills/highlight-reel/SKILL.md) | Joins the best moments of a long stream or podcast into one short clip from a list of time ranges | `reel` |
 | [`silence-cut`](skills/silence-cut/SKILL.md) | Cuts the dead air out of talking video, then checks no long pause is left | `silence-cut`, `silence-qa` |
+| [`scenes`](skills/scenes/SKILL.md) | Finds the shot boundaries in a long recording and writes them as a cut list for `reel` | `scenes` |
 | [`chapters-qa`](skills/chapters-qa/SKILL.md) | Writes and checks YouTube chapters (the timestamp list in a description) | `chapters-qa` |
 | [`end-screen-and-outro-kit`](skills/end-screen-and-outro-kit/SKILL.md) | Makes sure a video ends right: outro length, empty and quiet slots for end screen elements | `end-screen-qa`, `end-screen-build` |
 

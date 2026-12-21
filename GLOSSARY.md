@@ -9,6 +9,7 @@
 - **Finding**: one check result. **Report**: all findings for one file; passes only if all pass.
 - **Fixture**: a tiny media file the tests generate with FFmpeg (testsrc, sine). Never real footage.
 - **Backend**: what does the work: ArtCraft (first) or FFmpeg (fallback).
+- **Shot**: the footage between two cuts. It is a `Segment`; a list of shots is a `CutList`. **Scene threshold**: how big a picture change must be (0 to 1) to count as a cut.
 - **CropPlan**: the crop size (source pixels), the output size and its crop keys, used to turn a landscape clip into a vertical one. **CropKey**: where the crop box sits at one time; the crop moves in a straight line between keys. **Focus key**: one `TIME FOCUS` line the agent writes; a list of them is a track. **Focus**: where the crop sits across the frame, 0 = left edge, 1 = right edge. Also called: reframe.
 - **Chapter**: a start time and title in a YouTube chapter list (the timestamps in a video's description). Also called: timestamp, chapter marker.
 - **Segment**: one time range (start, end in seconds) of a source video. **CutList**: the segments of one source, in the order the reel plays them. Also called: range, cut list file, EDL.
