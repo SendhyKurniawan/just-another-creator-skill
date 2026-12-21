@@ -4,6 +4,7 @@ import pytest
 from conftest import FFMPEG
 
 from creator_skills.adapters import audio, specs, tools
+from creator_skills.core.ducking import check_ducking
 from creator_skills.core.loudness_qa import check_loudness
 
 
@@ -61,3 +62,21 @@ def test_min_s_ignores_short_gaps(speech):
 def test_silences_no_audio_is_a_clear_failure(clips):
     with pytest.raises(tools.ToolFailed):
         audio.silences(clips["noaudio"])
+
+
+def test_levels_follow_the_volume(stems):
+    lv = audio.levels(stems["voice"])
+    assert abs(len(lv.rms_db) - 60) <= 1
+    assert lv.rms_db[10] > -30 and lv.rms_db[30] == audio.FLOOR_DB
+
+
+def test_levels_no_audio_is_a_clear_failure(clips):
+    with pytest.raises(tools.ToolFailed, match="no audio"):
+        audio.levels(clips["noaudio"])
+
+
+def test_duck_puts_flat_music_under_the_voice(stems, tmp_path):
+    out = audio.duck(stems["voice"], stems["flat"], tmp_path / "d.wav")
+    r = check_ducking(audio.levels(stems["voice"]), audio.levels(out))
+    assert r.passed
+    assert not check_ducking(audio.levels(stems["voice"]), audio.levels(stems["flat"])).passed
