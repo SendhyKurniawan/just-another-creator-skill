@@ -166,3 +166,16 @@ class Levels:
     path: str
     step_s: float
     rms_db: tuple[float, ...]
+
+
+@dataclass(frozen=True)
+class ArtKind:
+    name: str
+    width: int
+    height: int | None
+    min_width: int
+    min_height: int
+    max_bytes: int
+    formats: tuple[str, ...]
+    safe: tuple[float, float] | None
+    exact_width: bool
