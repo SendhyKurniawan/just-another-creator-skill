@@ -17,6 +17,7 @@ from creator_skills.adapters import (
     probe,
     render,
     specs,
+    thumbnail,
     tools,
 )
 from creator_skills.core.chapters import check_chapters
@@ -26,6 +27,7 @@ from creator_skills.core.loudness_qa import check_loudness
 from creator_skills.core.reel import check_cutlist
 from creator_skills.core.silence import check_pauses, keep_segments
 from creator_skills.core.subtitles import fix, lint
+from creator_skills.core.thumbnail import check_thumbnail, crop_box, output_size
 from creator_skills.core.vertical import crop_plan
 
 
@@ -125,6 +127,7 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_reframe": bool(found["filmcraft-cli"] or found["ffmpeg"]),
         "can_cut": bool(found["filmcraft-cli"] or found["ffmpeg"]),
         "can_silence_cut": bool(found["ffmpeg"]),
+        "can_thumbnail": bool(found["ffmpeg"] or found["photocraft-cli"]) and bool(found["ffprobe"]),
     }, 0 if can_probe else 2
 
 
@@ -153,6 +156,22 @@ def _emote_pack(a: argparse.Namespace) -> tuple[dict, int]:
 def _emote_qa(a: argparse.Namespace) -> tuple[dict, int]:
     kind = _kind(a.kind)
     return _emote_report(emotes.find_set(Path(a.folder), kind), kind)
+
+
+def _thumbnail_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    report = check_thumbnail(image.probe(Path(a.file)), a.kind)
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _thumbnail(a: argparse.Namespace) -> tuple[dict, int]:
+    src, out = Path(a.src), Path(a.out)
+    info = image.probe(src)
+    box = crop_box(info.width, info.height, a.kind, a.focus)
+    # why: never scale up past the crop unless --width asks for it
+    size = output_size(a.kind, a.width or min(output_size(a.kind)[0], box[2]))
+    thumbnail.build(src, out, box, size)
+    report = check_thumbnail(image.probe(out), a.kind)
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -225,6 +244,21 @@ def _parser() -> argparse.ArgumentParser:
     eq.add_argument("folder")
     eq.add_argument("--kind", required=True, help="twitch-emote or twitch-badge")
     eq.set_defaults(run=_emote_qa)
+    tq = sub.add_parser(
+        "thumbnail-qa", help="check a YouTube thumbnail: format, ratio, minimum size, file size"
+    )
+    tq.add_argument("file")
+    tq.add_argument("--kind", default="video", help="video (16:9), shorts (9:16) or podcast (1:1)")
+    tq.set_defaults(run=_thumbnail_qa)
+    th = sub.add_parser(
+        "thumbnail", help="crop and scale an image into a spec-correct thumbnail, then check it"
+    )
+    th.add_argument("src")
+    th.add_argument("--out", required=True, help="ends in .jpg or .png")
+    th.add_argument("--kind", default="video", help="video (16:9), shorts (9:16) or podcast (1:1)")
+    th.add_argument("--width", type=int, help="output width in px (default 1920 for video, 1080 otherwise)")
+    th.add_argument("--focus", type=float, default=0.5, help="0..1: where the crop sits on the free axis")
+    th.set_defaults(run=_thumbnail)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)

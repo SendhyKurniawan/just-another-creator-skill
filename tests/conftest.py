@@ -47,3 +47,22 @@ def speech(tmp_path_factory) -> dict[str, Path]:
         "gap": _speech(d / "gap.mp4", "between(t,1,2.5)", 4),
         "tail": _speech(d / "tail.mp4", "gte(t,1)", 3),
     }
+
+
+def _still(out: Path, size: str, fmt: str) -> Path:
+    cmd = [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc=size={size}:rate=1,format={fmt}"]
+    subprocess.run([*cmd, "-frames:v", "1", str(out)], check=True)
+    return out
+
+
+@pytest.fixture(scope="session")
+def stills(tmp_path_factory) -> dict[str, Path]:
+    d = tmp_path_factory.mktemp("stills")
+    return {
+        "good": _still(d / "good.jpg", "1920x1080", "yuvj420p"),
+        "png": _still(d / "png.png", "1280x720", "rgb24"),
+        "square": _still(d / "square.png", "1000x1000", "rgb24"),
+        "tiny": _still(d / "tiny.png", "320x180", "rgb24"),
+        "wide": _still(d / "wide.png", "2000x800", "rgb24"),
+        "gif": _still(d / "bad.gif", "1920x1080", "pal8"),
+    }
