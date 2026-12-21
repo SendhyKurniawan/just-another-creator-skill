@@ -1,6 +1,6 @@
 # Lower thirds and the shared EffectCraft render adapter: AlphaInfo, Box, adapters.alpha, adapters.effects, core.lower_third
 
-Status: proposed (2026-12-21)
+Status: accepted (2026-12-21, COO)
 
 ## Facts checked
 Run on this machine, 2026-12-21, `effectcraft-cli` 0.26.0 (headless) at `C:/Program Files/EffectCraft/`, ffmpeg 9.0.2, ffprobe.
