@@ -1,6 +1,6 @@
 # Track: frames.motion_x, core.track, write_focus
 
-Status: proposed (2026-12-21)
+Status: accepted (2026-12-21)
 
 ## Decision
 - No new domain type. A sample is `(t_s, x)` with `x` the subject's place across the frame, 0 to 1, or `None` when nothing moved. The result is the focus keys `vertical --track` already reads (`list[tuple[float, float]]`). Reuses `Report` for the check.
