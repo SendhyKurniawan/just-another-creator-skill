@@ -101,3 +101,9 @@ class Segment:
 class CutList:
     source: str
     segments: tuple[Segment, ...]
+
+
+@dataclass(frozen=True)
+class Chapter:
+    start_s: float
+    title: str
