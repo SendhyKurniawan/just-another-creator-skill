@@ -204,3 +204,11 @@ class Word:
     text: str
     start_s: float
     end_s: float
+
+
+@dataclass(frozen=True)
+class Moment:
+    start_s: float
+    end_s: float
+    score: float
+    reasons: tuple[str, ...]
