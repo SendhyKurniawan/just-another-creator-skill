@@ -107,3 +107,10 @@ class CutList:
 class Chapter:
     start_s: float
     title: str
+
+
+@dataclass(frozen=True)
+class Levels:
+    path: str
+    step_s: float
+    rms_db: tuple[float, ...]
