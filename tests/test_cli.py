@@ -653,3 +653,26 @@ def test_alert_qa_names_overflow(capsys, alpha_clips):
 
 def test_doctor_has_stream_scenes_flag(capsys):
     assert "can_stream_scenes" in run(capsys, "doctor")[1]
+
+
+def test_track_follows_block_and_vertical_reads_it(capsys, blocks, tmp_path):
+    track = tmp_path / "track.txt"
+    code, out = run(capsys, "track", str(blocks["moving"]), "--out", str(track))
+    assert (code, out["passed"], out["file"]) == (0, True, str(track.resolve()))
+    assert out["keys"][0][1] < 0.3 and out["keys"][-1][1] > 0.6
+    assert track.read_text(encoding="utf-8").count("\n") == len(out["keys"])
+    code, out = run(capsys, "track-qa", str(track), "--max-speed", "0.5")
+    assert (code, out["passed"]) == (0, True)
+    code, out = run(capsys, "track-qa", str(track), "--max-speed", "0.01")
+    assert (code, out["passed"]) == (1, False)
+
+
+def test_track_of_a_still_clip_is_flat(capsys, blocks, tmp_path):
+    code, out = run(capsys, "track", str(blocks["still"]), "--out", str(tmp_path / "t.txt"))
+    assert code == 0 and {f for _, f in out["keys"]} == {0.5}
+
+
+@pytest.mark.parametrize("flag", ["--every", "--max-speed"])
+def test_track_bad_number_exits_2(capsys, blocks, tmp_path, flag):
+    code, out = run(capsys, "track", str(blocks["still"]), "--out", str(tmp_path / "t.txt"), flag, "0")
+    assert code == 2 and "above 0" in out["message"]

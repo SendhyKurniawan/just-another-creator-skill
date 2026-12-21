@@ -42,6 +42,7 @@ from creator_skills.core.reel import check_cutlist
 from creator_skills.core.silence import check_pauses, keep_segments
 from creator_skills.core.subtitles import fix, lint
 from creator_skills.core.thumbnail import check_thumbnail, crop_box, output_size
+from creator_skills.core.track import check_track, smooth
 from creator_skills.core.vertical import crop_plan
 
 
@@ -83,6 +84,25 @@ def _vertical(a: argparse.Namespace) -> tuple[dict, int]:
     keys = [{"t": k.t_s, "x": k.x, "y": k.y} for k in plan.keys]
     crop = {"w": plan.w, "h": plan.h, "keys": keys}
     return {**asdict(report), "passed": report.passed, "crop": crop}, 0 if report.passed else 1
+
+
+def _track_report(keys: list[tuple[float, float]], max_speed: float, path: Path) -> tuple[dict, int]:
+    report = check_track(keys, max_speed)
+    out = {**asdict(report), "passed": report.passed, "file": str(path), "keys": [list(k) for k in keys]}
+    return out, 0 if report.passed else 1
+
+
+def _track(a: argparse.Namespace) -> tuple[dict, int]:
+    if a.every <= 0 or a.max_speed <= 0:
+        raise ValueError(f"--every and --max-speed must be above 0, got {a.every} and {a.max_speed}")
+    keys = smooth(frames.motion_x(Path(a.video), a.every), a.max_speed)
+    return _track_report(keys, a.max_speed, cutlist.write_focus(keys, Path(a.out)))
+
+
+def _track_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    if a.max_speed <= 0:
+        raise ValueError(f"--max-speed must be above 0, got {a.max_speed}")
+    return _track_report(cutlist.read_focus(Path(a.file)), a.max_speed, Path(a.file))
 
 
 def _reel(a: argparse.Namespace) -> tuple[dict, int]:
@@ -461,6 +481,18 @@ def _parser() -> argparse.ArgumentParser:
     )
     where.add_argument("--track", help="text file, one 'TIME FOCUS' line a key; the crop moves between keys")
     ve.set_defaults(run=_vertical)
+    tr = sub.add_parser("track", help="follow the moving subject of a still-camera clip, write a track file")
+    tr.add_argument("video")
+    tr.add_argument("--out", required=True, help="track file for: vertical --track")
+    tr.add_argument("--every", type=float, default=0.5, help="seconds between samples")
+    tr.add_argument(
+        "--max-speed", type=float, default=0.5, help="fastest the focus may move, in frame widths a second"
+    )
+    tr.set_defaults(run=_track)
+    tq = sub.add_parser("track-qa", help="check that a track file never moves faster than a limit")
+    tq.add_argument("file")
+    tq.add_argument("--max-speed", type=float, default=0.5, help="frame widths a second")
+    tq.set_defaults(run=_track_qa)
     re_ = sub.add_parser("reel", help="join time ranges of a video into one clip, then check it")
     re_.add_argument("video")
     re_.add_argument(
