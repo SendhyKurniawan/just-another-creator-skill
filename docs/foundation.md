@@ -75,7 +75,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | chapters-qa | + domain Chapter, core.chapters, adapters.chapters, cli `chapters-qa`, skills/chapters-qa; reuses probe | built |
 | silence-cut | core.silence, adapters.audio (silences), adapters.render (cut), cli `silence-cut`, `silence-qa`, skills/silence-cut | built |
 | design skills | later: adapters.playwright, core.layout checks | later |
-| thumbnail-pack | core.thumbnail, adapters.thumbnail, adapters.image, cli `thumbnail-qa`, `thumbnail`, skills/thumbnail-pack (ADR 0015) | proposed |
+| thumbnail-pack | core.thumbnail, adapters.thumbnail (build), adapters.image, cli `thumbnail-qa`, `thumbnail`, skills/thumbnail-pack (ADR 0015); PhotoCraft first, ffmpeg fallback | built |
 
 ## Load test (2026-12-20)
 
@@ -91,3 +91,4 @@ No interface above has to change for these; each adds a module. Passes.
 - 2026-12-21 recheck: crop tracking needed a moving crop. CropPlan gets keys by ADR 0009, approved by owner.
 - 2026-12-21: chapters-qa needs a Chapter type, a reader and a rule module. Added by ADR 0010, approved by owner.
 - 2026-12-21: silence-cut needs a silence reader and pause rules; reuses Segment, CutList, render.cut. Added by ADR 0011, approved by owner.
+- 2026-12-21: thumbnail-pack adds one core module, one adapter module (reuses `render._first_working`) and two commands; ImageInfo unchanged. ADR 0015, accepted by the COO.
