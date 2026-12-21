@@ -400,6 +400,32 @@ SKILLS = [
         "related": ["emote-pack", "channel-art", "lower-third-pack"],
     },
     {
+        "slug": "transcribe-moments",
+        "group": "Video",
+        "title": "Find the best moments of a long video and cut them on clean sentences",
+        "desc": "Transcribe a video with local whisper in FilmCraft, rank its best moments by loudness, "
+        "keywords and speech rate, and cut each one on sentence edges for a Short or highlight reel. "
+        "Free agent skill.",
+        "card": "Find the best moments of a long video and cut them on clean sentence edges: no mid-word "
+        "cuts, setup and payoff kept.",
+        "intro": "Clip tools often cut a moment too tight: it starts mid-sentence or stops before the "
+        "payoff. This skill transcribes the video, scores windows by loud peaks, your keywords and speech "
+        "rate, then grows each pick to whole sentences with a beat of room, and checks the edges.",
+        "checks": [
+            ("no_setup", "each range starts at the start of a sentence"),
+            ("no_aftermath", "each range ends on a sentence end with a beat after it"),
+            ("mid_word", "no cut lands inside a spoken word"),
+        ],
+        "commands": [
+            "creator-skills transcribe talk.mp4 --out transcript.json",
+            "creator-skills moments talk.mp4 --transcript transcript.json --keywords wow --out moments.json",
+            "creator-skills shape talk.mp4 --transcript transcript.json --moments moments.json --out cuts.txt",
+        ],
+        "limits": "Whether a moment is funny. Laughter is not scored. Transcribing needs FilmCraft with "
+        "speech-to-text and a model, so it runs on your machine, not in CI.",
+        "related": ["highlight-reel", "shorts-vertical", "silence-cut"],
+    },
+    {
         "slug": "artcraft",
         "group": "Tools",
         "title": "Drive the ArtCraft apps from an AI agent with MCP",

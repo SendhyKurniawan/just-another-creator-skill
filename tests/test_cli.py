@@ -691,3 +691,132 @@ def test_scenes_writes_a_cut_list_reel_can_read(capsys, shot_blocks, tmp_path):
 def test_scenes_bad_flag_exits_2(capsys, shot_blocks, tmp_path, flag):
     code, out = run(capsys, "scenes", str(shot_blocks), "--out", str(tmp_path / "s.txt"), *flag)
     assert (code, out["error"]) == (2, "ValueError")
+
+
+def _burst_clip(tmp_path):
+    """10 s of quiet tone with a loud burst at 5 s."""
+    out = tmp_path / "burst.mp4"
+    tone = "sine=frequency=440:sample_rate=48000,volume='if(between(t,5,6),1,0.05)':eval=frame"
+    cmd = [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=size=320x240:rate=10"]
+    cmd += [
+        "-f",
+        "lavfi",
+        "-i",
+        tone,
+        "-t",
+        "10",
+        "-c:v",
+        "libx264",
+        "-pix_fmt",
+        "yuv420p",
+        "-c:a",
+        "aac",
+        str(out),
+    ]
+    subprocess.run(cmd, check=True)
+    return out
+
+
+def _talk_file(tmp_path):
+    words = []
+    for i, (text, t) in enumerate(
+        [
+            ("So", 1.0),
+            ("watch.", 1.4),
+            ("Wow", 4.6),
+            ("that", 5.0),
+            ("was", 5.4),
+            ("loud.", 5.8),
+            ("Okay.", 8.0),
+        ]
+    ):
+        words.append({"text": text, "start": t, "end": t + 0.3})
+    p = tmp_path / "t.json"
+    p.write_text(json.dumps({"source": "burst.mp4", "words": words}))
+    return p
+
+
+def test_moments_then_shape_then_reel(capsys, tmp_path):
+    video, tr = _burst_clip(tmp_path), _talk_file(tmp_path)
+    mo = tmp_path / "m.json"
+    code, out = run(
+        capsys,
+        "moments",
+        str(video),
+        "--transcript",
+        str(tr),
+        "--keywords",
+        "wow",
+        "--window",
+        "3",
+        "--out",
+        str(mo),
+    )
+    top = out["moments"][0]
+    assert code == 0 and top["start_s"] <= 5 < top["end_s"] and "loud" in top["reasons"]
+    cuts = tmp_path / "cuts.txt"
+    code, out = run(
+        capsys,
+        "shape",
+        str(video),
+        "--transcript",
+        str(tr),
+        "--moments",
+        str(mo),
+        "--pick",
+        "1",
+        "--out",
+        str(cuts),
+    )
+    assert (code, out["passed"]) == (0, True), out
+    first, last = map(float, cuts.read_text().split()[:2])
+    assert first == 4.2 and last > 6.1  # sentence "Wow that was loud." with room either side
+    code, out = run(
+        capsys, "reel", str(video), "--cuts", str(cuts), "--target", "youtube-shorts",
+        "--transcript", str(tr), "--out", str(tmp_path / "r.mp4"),
+    )  # fmt: skip
+    assert "resolution" in [f["check"] for f in out["findings"]]  # edge checks passed, so it rendered
+
+
+def test_reel_with_transcript_flags_a_cut_inside_a_word(capsys, tmp_path):
+    video, tr = _burst_clip(tmp_path), _talk_file(tmp_path)
+    cuts = tmp_path / "cuts.txt"
+    cuts.write_text("4.95 5.9\n", encoding="utf-8")
+    code, out = run(
+        capsys, "reel", str(video), "--cuts", str(cuts), "--target", "youtube-shorts",
+        "--transcript", str(tr), "--out", str(tmp_path / "r.mp4"),
+    )  # fmt: skip
+    failed = {f["check"] for f in out["findings"] if not f["ok"]}
+    assert code == 1 and {"no_setup", "mid_word"} <= failed
+
+
+def test_shape_bad_pick_exits_2(capsys, tmp_path):
+    video, tr = _burst_clip(tmp_path), _talk_file(tmp_path)
+    mo = tmp_path / "m.json"
+    run(capsys, "moments", str(video), "--transcript", str(tr), "--out", str(mo))
+    code, out = run(
+        capsys,
+        "shape",
+        str(video),
+        "--transcript",
+        str(tr),
+        "--moments",
+        str(mo),
+        "--pick",
+        "99",
+        "--out",
+        str(tmp_path / "c.txt"),
+    )
+    assert code == 2 and "--pick" in out["message"]
+
+
+def test_transcribe_without_filmcraft_exits_2(capsys, tmp_path, monkeypatch):
+    from creator_skills.adapters import artcraft, tools
+
+    def gone(*a, **k):
+        raise tools.ToolMissing("FilmCraft CLI not found")
+
+    monkeypatch.setattr(artcraft, "run", gone)
+    video = _burst_clip(tmp_path)
+    code, out = run(capsys, "transcribe", str(video), "--out", str(tmp_path / "t.json"))
+    assert code == 2 and "FilmCraft" in out["message"]
