@@ -210,3 +210,32 @@ def cut(cuts: CutList, out: Path, backends: tuple[str, ...] = BACKENDS) -> Path:
         "ffmpeg": lambda work: _cut_ffmpeg(cuts, video, out),
     }
     return _first_working(jobs, out, backends)
+
+
+MATTE = "0x101018"
+
+
+def outro(video: Path, out: Path, seconds: float) -> Path:
+    """Append `seconds` of flat dark matte (silent if the source has sound) to the video, same size and rate."""
+    if not video.is_file():
+        raise FileNotFoundError(video)
+    exe = tools.find("ffmpeg")
+    if exe is None:
+        raise tools.ToolMissing("ffmpeg not found; install FFmpeg or set CREATOR_SKILLS_FFMPEG")
+    info = probe.probe(video)
+    sound = info.audio_codec is not None
+    matte = f"color=c={MATTE}:s={info.width}x{info.height}:r={info.fps}:d={seconds}"
+    graph = "[0:v]setsar=1[v0];[1:v]format=yuv420p,setsar=1[v1];"
+    if sound:
+        graph += "[0:a]aresample=48000,aformat=channel_layouts=stereo[a0];"
+    graph += "[v0]" + ("[a0]" if sound else "") + "[v1]" + ("[2:a]" if sound else "")
+    graph += f"concat=n=2:v=1:a={int(sound)}[v]" + ("[a]" if sound else "")
+    silent = ("-t", str(seconds), "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo") if sound else ()
+    maps = ("-map", "[v]", "-map", "[a]", "-c:a", "aac") if sound else ("-map", "[v]")
+    tools.run(
+        exe,
+        *("-v", "error", "-y", "-i", str(video.resolve()), "-f", "lavfi", "-i", matte, *silent),
+        *("-filter_complex", graph, *maps, "-c:v", "libx264", "-crf", "18", "-pix_fmt", "yuv420p"),
+        str(out.resolve()),
+    )
+    return out
