@@ -54,3 +54,10 @@ def read_focus(path: Path) -> list[tuple[float, float]]:
                 f"{path.name} line {n}: want 'TIME FOCUS' like '0 0.3' or '1:20 0.75', got {line.strip()!r}"
             ) from None
     return keys
+
+
+def write(cuts: CutList, path: Path) -> None:
+    """One `START END` line a segment, in seconds; `read` reads it back."""
+    path.write_text(
+        "".join(f"{round(s.start_s, 3)} {round(s.end_s, 3)}\n" for s in cuts.segments), encoding="utf-8"
+    )

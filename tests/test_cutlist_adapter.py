@@ -44,3 +44,9 @@ def test_read_focus_bad_line_names_its_number(tmp_path, line):
 def test_read_focus_missing_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         cutlist.read_focus(tmp_path / "nope.txt")
+
+
+def test_write_round_trips_through_read(tmp_path):
+    cuts = CutList("v.mp4", (Segment(0.0, 2.5), Segment(3725.125, 3730.0)))
+    cutlist.write(cuts, tmp_path / "c.txt")
+    assert cutlist.read(tmp_path / "c.txt", "v.mp4") == cuts
