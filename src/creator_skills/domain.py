@@ -139,3 +139,23 @@ class SlotStats:
     slot: Slot
     motion: float
     edge: float
+
+
+@dataclass(frozen=True)
+class AudioHealth:
+    path: str
+    noise_floor_db: float
+    speech_db: float
+    hum_hz: int | None
+    hum_db: float
+    clipped_samples: int
+    dc_offset: float
+
+
+@dataclass(frozen=True)
+class FixPlan:
+    denoise: bool
+    noise_floor_db: float
+    hum_hz: int | None
+    remove_dc: bool
+    dc_offset: float

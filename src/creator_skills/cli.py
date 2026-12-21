@@ -22,6 +22,7 @@ from creator_skills.adapters import (
     tools,
 )
 from creator_skills.core.chapters import check_chapters
+from creator_skills.core.cleanup import check_fix, check_health, plan_fix
 from creator_skills.core.emote import check_set, check_source
 from creator_skills.core.end_screen import DEFAULT_SLOTS, OUTRO_MAX_S, OUTRO_MIN_S, check_end_screen
 from creator_skills.core.export_qa import check_export
@@ -149,6 +150,7 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_silence_cut": bool(found["ffmpeg"]),
         "can_thumbnail": bool(found["ffmpeg"] or found["photocraft-cli"]) and bool(found["ffprobe"]),
         "can_end_screen": bool(found["ffmpeg"]),
+        "can_cleanup_qa": bool(found["ffmpeg"]),
     }, 0 if can_probe else 2
 
 
@@ -193,6 +195,23 @@ def _thumbnail(a: argparse.Namespace) -> tuple[dict, int]:
     thumbnail.build(src, out, box, size)
     report = check_thumbnail(image.probe(out), a.kind)
     return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _cleanup_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    before = audio.health(Path(a.file))
+    report = check_health(before, a.max_floor, a.max_hum)
+    plan = plan_fix(before, a.max_floor, a.max_hum)
+    if not a.fix or not (plan.denoise or plan.hum_hz or plan.remove_dc):
+        return {
+            **asdict(report),
+            "passed": report.passed,
+            "before": asdict(before),
+        }, 0 if report.passed else 1
+    out = render.clean_audio(Path(a.file), plan, Path(a.fix))
+    after = audio.health(out)
+    fixed = check_fix(before, after, plan, max_hum_db=a.max_hum)
+    body = {**asdict(fixed), "passed": fixed.passed, "before": asdict(before), "after": asdict(after)}
+    return body, 0 if fixed.passed else 1
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -289,6 +308,20 @@ def _parser() -> argparse.ArgumentParser:
     eb.add_argument("--out", required=True)
     eb.add_argument("--seconds", type=float, default=10.0, help="outro length, 5 to 20")
     eb.set_defaults(run=_end_screen_build)
+    cu = sub.add_parser(
+        "cleanup-qa", help="check audio for noise, hum, clipping and DC offset; optionally fix it"
+    )
+    cu.add_argument("file")
+    cu.add_argument("--max-floor", type=float, default=-50.0, help="loudest allowed noise floor, in dB")
+    cu.add_argument(
+        "--max-hum", type=float, default=10.0, help="most a mains tone may stand above its neighbours, in dB"
+    )
+    cu.add_argument(
+        "--fix",
+        metavar="OUT",
+        help="write a cleaned copy to OUT (FilmCraft first, ffmpeg fallback), then check it",
+    )
+    cu.set_defaults(run=_cleanup_qa)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)

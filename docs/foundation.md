@@ -63,6 +63,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0009 Moving crop from focus keys: CropKey, CropPlan.keys, `crop_plan(focus=...)`, `cutlist.read_focus`, keyframed reframe (rejected: automatic tracking; a second plan type; eased motion).
 - 0011 Silence cut: `audio.silences`, `core.silence`, reuse `render.cut` (rejected: FilmCraft transcript route in CLI; filler words in CLI; a target; a Silence type).
 - 0016 End screen and outro: Slot/SlotStats, `core.end_screen`, `adapters.frames`, `render.outro` (rejected: EffectCraft adapter function; custom slots; scene detection for the outro start; a target) — accepted.
+- 0014 Audio clean-up QA: `AudioHealth`, `FixPlan`, `audio.health`/`audio.clean`, `core.cleanup`, `render.clean_audio` (rejected: FFT in Python; auto declip; sibilance/echo checks; a target; AI denoise).
 - 0008 Cut lists: CutList, `adapters.cutlist`, `core.reel.check_cutlist(cuts, info, target)`, `render.cut` (rejected: several sources; transitions; automatic highlight picking; reordering).
 
 ## Feature map
@@ -80,6 +81,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | silence-cut | core.silence, adapters.audio (silences), adapters.render (cut), cli `silence-cut`, `silence-qa`, skills/silence-cut | built |
 | emote-pack | domain.EmoteKind, data/emotes.json, core.emote, adapters.emotes, cli `emote-pack`, `emote-qa`, skills/emote-pack | built |
 | end-screen-and-outro-kit | domain Slot/SlotStats, core.end_screen, adapters.frames, adapters.render (outro), cli `end-screen-qa`, `end-screen-build`, skills/end-screen-and-outro-kit | built |
+| audio-cleanup-qa | domain AudioHealth/FixPlan, core.cleanup, adapters.audio (health, clean), adapters.render (clean_audio), cli `cleanup-qa`, skills/audio-cleanup-qa | built |
 | design skills | later: adapters.playwright, core.layout checks | later |
 | thumbnail-pack | core.thumbnail, adapters.thumbnail (build), adapters.image, cli `thumbnail-qa`, `thumbnail`, skills/thumbnail-pack (ADR 0015); PhotoCraft first, ffmpeg fallback | built |
 

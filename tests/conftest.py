@@ -55,6 +55,26 @@ def _still(out: Path, size: str, fmt: str) -> Path:
     return out
 
 
+def _voice(out: Path, noise: float = 0.0, hum_hz: int = 0, gain_db: float = -12, dc: float = 0.0) -> Path:
+    # why: a tone gated half of every second stands in for speech with pauses; noise, hum, clipping and DC are added on top
+    srcs = [
+        f"sine=frequency=440:sample_rate=48000,volume='if(lt(mod(t,1),0.5),1,0)':eval=frame,volume={gain_db}dB"
+    ]
+    if noise:
+        srcs.append(f"anoisesrc=amplitude={noise}:color=white:sample_rate=48000")
+    if hum_hz:
+        srcs.append(f"sine=frequency={hum_hz}:sample_rate=48000,volume=-30dB")
+    cmd = [FFMPEG, "-v", "error", "-y"]
+    for src in srcs:
+        cmd += ["-f", "lavfi", "-t", "5", "-i", src]
+    ins = "".join(f"[{i}]" for i in range(len(srcs)))
+    graph = f"{ins}amix=inputs={len(srcs)}:normalize=0,dcshift=shift={dc}[o]"
+    subprocess.run(
+        [*cmd, "-filter_complex", graph, "-map", "[o]", "-ar", "48000", "-ac", "1", str(out)], check=True
+    )
+    return out
+
+
 @pytest.fixture(scope="session")
 def stills(tmp_path_factory) -> dict[str, Path]:
     d = tmp_path_factory.mktemp("stills")
@@ -65,4 +85,17 @@ def stills(tmp_path_factory) -> dict[str, Path]:
         "tiny": _still(d / "tiny.png", "320x180", "rgb24"),
         "wide": _still(d / "wide.png", "2000x800", "rgb24"),
         "gif": _still(d / "bad.gif", "1920x1080", "pal8"),
+    }
+
+
+@pytest.fixture(scope="session")
+def voices(tmp_path_factory) -> dict[str, Path]:
+    d = tmp_path_factory.mktemp("voices")
+    return {
+        "clean": _voice(d / "clean.wav"),
+        "noisy": _voice(d / "noisy.wav", noise=0.01),
+        "hum50": _voice(d / "hum50.wav", hum_hz=50),
+        "hum60": _voice(d / "hum60.wav", hum_hz=60),
+        "clipped": _voice(d / "clipped.wav", gain_db=40),
+        "dc": _voice(d / "dc.wav", dc=0.05),
     }
