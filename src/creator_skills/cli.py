@@ -2,16 +2,21 @@
 
 import argparse
 import json
+import re
 import sys
+import tempfile
 from dataclasses import asdict
 from pathlib import Path
 
 from creator_skills.adapters import (
+    alpha,
     artcraft,
     audio,
     captions,
+    channel_art,
     chapters,
     cutlist,
+    effects,
     emotes,
     frames,
     image,
@@ -21,6 +26,7 @@ from creator_skills.adapters import (
     thumbnail,
     tools,
 )
+from creator_skills.core import channel_art as art
 from creator_skills.core.chapters import check_chapters
 from creator_skills.core.cleanup import check_fix, check_health, plan_fix
 from creator_skills.core.ducking import check_ducking
@@ -28,6 +34,7 @@ from creator_skills.core.emote import check_set, check_source
 from creator_skills.core.end_screen import DEFAULT_SLOTS, OUTRO_MAX_S, OUTRO_MIN_S, check_end_screen
 from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
+from creator_skills.core.lower_third import check_batch, check_lower_third, parse_rows
 from creator_skills.core.reel import check_cutlist
 from creator_skills.core.silence import check_pauses, keep_segments
 from creator_skills.core.subtitles import fix, lint
@@ -128,6 +135,68 @@ def _end_screen_build(a: argparse.Namespace) -> tuple[dict, int]:
     return _end_screen_check(render.outro(Path(a.video), Path(a.out), a.seconds), start)
 
 
+def _report(report) -> tuple[dict, int]:
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _lower_third_check(clip: Path, plate_clip: Path):
+    info = probe.probe(clip)
+    half = info.duration_s / 2
+    return check_lower_third(
+        info, alpha.probe(clip), alpha.box(clip, 0), alpha.box(clip, half), alpha.box(plate_clip, half)
+    )
+
+
+def _lower_third_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    return _report(_lower_third_check(Path(a.file), Path(a.empty)))
+
+
+def _lower_third(a: argparse.Namespace) -> tuple[dict, int]:
+    out = Path(a.out)
+    empty = out.with_name(f"{out.stem}.empty{out.suffix}")
+    try:
+        effects.lower_third("", "", empty, a.format)
+        clip = effects.lower_third(a.name, a.title, out, a.format)
+        return _report(_lower_third_check(clip, empty))
+    finally:
+        empty.unlink(missing_ok=True)
+
+
+def _slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "clip"
+
+
+def _lower_thirds(a: argparse.Namespace) -> tuple[dict, int]:
+    rows = parse_rows(Path(a.csv).read_text(encoding="utf-8-sig"))
+    if not rows:
+        raise ValueError("CSV has no rows")
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+    ext = ".mov" if a.format == "prores" else ".webm"
+    with tempfile.TemporaryDirectory() as work:
+        # why: one template build serves every row; without EffectCraft each row takes the ffmpeg route
+        try:
+            tpl = effects.build_template("lower-third", [effects.PREVIEW_BG], Path(work) / "lt.ectemplate")
+        except (tools.ToolMissing, tools.ToolFailed):
+            tpl = None
+
+        def render_one(name: str, title: str, path: Path) -> Path:
+            if tpl is None:
+                return effects.lower_third(name, title, path, a.format, backends=("ffmpeg",))
+            return effects.render_template(tpl, {"Name": name, "Title": title}, path, a.format)
+
+        empty = render_one("", "", Path(work) / f"empty{ext}")
+        clips = [render_one(n, t, out / f"{i:02d}-{_slug(n)}{ext}") for i, (n, t) in enumerate(rows, 1)]
+        reports = [_lower_third_check(c, empty) for c in clips]
+    batch = check_batch(rows, [probe.probe(c) for c in clips])
+    passed = batch.passed and all(r.passed for r in reports)
+    return {
+        "batch": asdict(batch),
+        "clips": [asdict(r) for r in reports],
+        "passed": passed,
+    }, 0 if passed else 1
+
+
 def _probe(a: argparse.Namespace) -> tuple[dict, int]:
     return asdict(probe.probe(Path(a.file))), 0
 
@@ -153,6 +222,7 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_end_screen": bool(found["ffmpeg"]),
         "can_cleanup_qa": bool(found["ffmpeg"]),
         "can_duck": bool(found["ffmpeg"] and found["ffprobe"]),
+        "can_lower_third": bool(found["effectcraft-cli"] or found["ffmpeg"]) and bool(found["ffprobe"]),
     }, 0 if can_probe else 2
 
 
@@ -197,6 +267,32 @@ def _thumbnail(a: argparse.Namespace) -> tuple[dict, int]:
     thumbnail.build(src, out, box, size)
     report = check_thumbnail(image.probe(out), a.kind)
     return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _art_kind(name: str):
+    kinds = channel_art.load_kinds()
+    if name not in kinds:
+        raise KeyError(f"unknown kind {name!r}; known: {', '.join(sorted(kinds))}")
+    return kinds[name]
+
+
+def _art_report(path: Path, kind) -> tuple[dict, int]:
+    info = image.probe(path)
+    report = art.check_art(info, kind)
+    box = art.safe_box(info.width, info.height, kind)
+    return {**asdict(report), "passed": report.passed, "safe_box": box}, 0 if report.passed else 1
+
+
+def _channel_art_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    return _art_report(Path(a.file), _art_kind(a.kind))
+
+
+def _channel_art(a: argparse.Namespace) -> tuple[dict, int]:
+    kind, src, out = _art_kind(a.kind), Path(a.src), Path(a.out)
+    info = image.probe(src)
+    box = art.crop_box(info.width, info.height, kind, a.focus)
+    thumbnail.build(src, out, box, art.output_size(box, kind))
+    return _art_report(out, kind)
 
 
 def _cleanup_qa(a: argparse.Namespace) -> tuple[dict, int]:
@@ -315,6 +411,22 @@ def _parser() -> argparse.ArgumentParser:
     th.add_argument("--width", type=int, help="output width in px (default 1920 for video, 1080 otherwise)")
     th.add_argument("--focus", type=float, default=0.5, help="0..1: where the crop sits on the free axis")
     th.set_defaults(run=_thumbnail)
+    cq = sub.add_parser(
+        "channel-art-qa", help="check channel art: format, ratio, size, file size; prints the safe box"
+    )
+    cq.add_argument("file")
+    cq.add_argument(
+        "--kind", required=True, help="youtube-banner, twitch-banner, twitch-offline or twitch-panel"
+    )
+    cq.set_defaults(run=_channel_art_qa)
+    ca = sub.add_parser("channel-art", help="crop and scale an image into channel art, then check it")
+    ca.add_argument("src")
+    ca.add_argument(
+        "--kind", required=True, help="youtube-banner, twitch-banner, twitch-offline or twitch-panel"
+    )
+    ca.add_argument("--out", required=True, help="ends in .jpg or .png")
+    ca.add_argument("--focus", type=float, default=0.5, help="0..1: where the crop sits on the free axis")
+    ca.set_defaults(run=_channel_art)
     eq = sub.add_parser("end-screen-qa", help="check a video is ready for YouTube end screens")
     eq.add_argument("file")
     eq.add_argument("--outro-start", type=float, required=True, help="second where the outro begins")
@@ -361,6 +473,23 @@ def _parser() -> argparse.ArgumentParser:
     dk.add_argument("--out", required=True, help="the ducked music stem")
     dk.add_argument("--ratio", type=float, default=8.0, help="compression ratio: higher ducks deeper")
     dk.set_defaults(run=_duck)
+    lq = sub.add_parser("lower-third-qa", help="check an alpha lower third: alpha, length, safe area, fit")
+    lq.add_argument("file")
+    lq.add_argument(
+        "--empty", required=True, help="the same template rendered with empty text (gives the plate)"
+    )
+    lq.set_defaults(run=_lower_third_qa)
+    lt = sub.add_parser("lower-third", help="render a name and title lower third with alpha, then check it")
+    lt.add_argument("--name", required=True)
+    lt.add_argument("--title", default="")
+    lt.add_argument("--out", required=True, help=".mov for prores, .webm for webm")
+    lt.add_argument("--format", choices=effects.FORMATS, default="prores")
+    lt.set_defaults(run=_lower_third)
+    ls = sub.add_parser("lower-thirds", help="one lower third per CSV row (header name,title), each checked")
+    ls.add_argument("csv")
+    ls.add_argument("--out", required=True, help="folder for the clips")
+    ls.add_argument("--format", choices=effects.FORMATS, default="prores")
+    ls.set_defaults(run=_lower_thirds)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)
