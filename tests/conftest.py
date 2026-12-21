@@ -225,3 +225,16 @@ def blocks(tmp_path_factory):
     cmd += ["-filter_complex", "[0][1]overlay=x='t*90':y=140", "-pix_fmt", "yuv420p", str(out)]
     subprocess.run(cmd, check=True)
     return {"moving": out, "still": still}
+
+
+@pytest.fixture(scope="module")
+def shot_blocks(tmp_path_factory):
+    # why: flat blocks of very different brightness; hues of equal brightness score too low for the scene filter
+    out = tmp_path_factory.mktemp("scenes") / "blocks.mp4"
+    srcs = [("black", 2), ("white", 3), ("gray", 3)]
+    args = [FFMPEG, "-v", "error", "-y"]
+    for colour, secs in srcs:
+        args += ["-f", "lavfi", "-i", f"color={colour}:s=320x180:r=25:d={secs}"]
+    args += ["-filter_complex", "[0][1][2]concat=n=3:v=1:a=0", "-pix_fmt", "yuv420p", str(out)]
+    subprocess.run(args, check=True)
+    return out

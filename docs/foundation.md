@@ -28,6 +28,7 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | core | `creator_skills.core.subtitles` | caption rules | `lint(caps: Captions, target: Target) -> Report`, `split(cue: Cue, max_chars: int) -> list[Cue]`, `fix(caps: Captions, target: Target) -> Captions` | wrapping, time sharing on split |
 | core | `creator_skills.core.vertical` | crop maths | `crop_plan(info: MediaInfo, target: Target, focus: Sequence[tuple[float, float]] = ((0.0, 0.5),)) -> CropPlan` | aspect fit, clamping, even sizes, key checks |
 | core | `creator_skills.core.chapters` | YouTube chapter rules | `check_chapters(chapters: list[Chapter], info: MediaInfo) -> Report` | rule numbers |
+| core | `creator_skills.core.scenes` | shot rules | `shots(times: Sequence[float], info: MediaInfo, min_shot_s: float = 1.0) -> CutList` | min shot length |
 | core | `creator_skills.core.silence` | pause rules | `keep_segments(silences: list[Segment], info: MediaInfo, keep_s: float = 0.15) -> CutList`, `check_pauses(silences: list[Segment], info: MediaInfo, max_pause_s: float) -> Report` | padding, longest pause |
 | core | `creator_skills.core.track` | subject track rules | `smooth(samples: list[tuple[float, float \| None]], max_speed: float = 0.5) -> list[tuple[float, float]]`, `check_track(keys: list[tuple[float, float]], max_speed: float) -> Report` (ADR 0023) | hold, median, speed cap, speed check |
 | core | `creator_skills.core.reel` | cut list rules | `check_cutlist(cuts: CutList, info: MediaInfo, target: Target) -> Report` | order, bounds, min length, total length |
@@ -38,6 +39,7 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | adapters | `creator_skills.adapters.probe` | reading media | `probe(path: Path) -> MediaInfo` (FilmCraft `probe` first, ffprobe fallback; raises `ToolMissing` if neither) | both JSON shapes |
 | adapters | `creator_skills.adapters.specs` | platform data | `target(name: str) -> Target`, `names() -> list[str]` | JSON file |
 | adapters | `creator_skills.adapters.audio` | loudness I/O | `measure(path) -> LoudnessInfo`, `normalize(path, target, out) -> Path` (ffmpeg loudnorm, two-pass linear), `silences(path, noise_db=-35.0, min_s=0.5) -> list[Segment]` (ffmpeg silencedetect) | ffmpeg filters, log parsing |
+| adapters | `creator_skills.adapters.scenes` | shot boundaries | `cut_times(path, threshold=0.3, backends=BACKENDS) -> list[float]` (FilmCraft first, ffmpeg `select=gt(scene,T)` fallback; ADR 0024) | tick and log parsing |
 | adapters | `creator_skills.adapters.image` | reading still images | `probe(path) -> ImageInfo` (ffprobe; ADR 0012) | pixel formats |
 | adapters | `creator_skills.adapters.captions` | caption files | `read(path) -> Captions`, `write(caps, out) -> Path` (SRT) | SRT format |
 | adapters | `creator_skills.adapters.chapters` | chapter list files | `read(path) -> list[Chapter]`, `write(chapters, out) -> Path` | description format |
@@ -79,6 +81,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0010 Chapters: Chapter, `core.chapters.check_chapters`, `adapters.chapters` (rejected: FilmCraft project markers; metadata chapters; a target).
 - 0009 Moving crop from focus keys: CropKey, CropPlan.keys, `crop_plan(focus=...)`, `cutlist.read_focus`, keyframed reframe (rejected: automatic tracking; a second plan type; eased motion).
 - 0011 Silence cut: `audio.silences`, `core.silence`, reuse `render.cut` (rejected: FilmCraft transcript route in CLI; filler words in CLI; a target; a Silence type).
+- 0024 Scenes: `core.scenes`, `adapters.scenes` (rejected: FilmCraft marker export; PySceneDetect; merging short shots; cutting inside `scenes`) — accepted.
 - 0016 End screen and outro: Slot/SlotStats, `core.end_screen`, `adapters.frames`, `render.outro` (rejected: EffectCraft adapter function; custom slots; scene detection for the outro start; a target) — accepted.
 - 0021 Animated captions: Word, `core.animated_captions`, `adapters.animate` (burn = ffmpeg ASS, overlay = EffectCraft pop only), `alpha.diff_box` (exception to 0002; rejected: ffmpeg alpha route, word times from audio, word times on Cue) — accepted.
 - 0023 Track: `frames.motion_x`, `core.track`, `cutlist.write_focus`; focus keys stay `list[tuple[float, float]]` (rejected: face/person detection, numpy/opencv, frame-to-frame difference, a Track type) - accepted.
@@ -102,6 +105,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | track | core.track, adapters.frames (motion_x), adapters.cutlist (write_focus), cli `track`, `track-qa`, skills/shorts-vertical | built |
 | highlight-reel | + domain Segment/CutList, core.reel, adapters.cutlist, adapters.render (cut), cli `reel`, skills/highlight-reel; reuses check_export | built |
 | chapters-qa | + domain Chapter, core.chapters, adapters.chapters, cli `chapters-qa`, skills/chapters-qa; reuses probe | built |
+| scenes | core.scenes, adapters.scenes (FilmCraft `clip.sceneEditDetection` first, ffmpeg scene filter fallback), adapters.cutlist (write), cli `scenes`, skills/scenes; reuses Segment/CutList | built |
 | silence-cut | core.silence, adapters.audio (silences), adapters.render (cut), cli `silence-cut`, `silence-qa`, skills/silence-cut | built |
 | emote-pack | domain.EmoteKind, data/emotes.json, core.emote, adapters.emotes, cli `emote-pack`, `emote-qa`, skills/emote-pack | built |
 | end-screen-and-outro-kit | domain Slot/SlotStats, core.end_screen, adapters.frames, adapters.render (outro), cli `end-screen-qa`, `end-screen-build`, skills/end-screen-and-outro-kit | built |

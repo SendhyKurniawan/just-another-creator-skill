@@ -27,6 +27,7 @@ from creator_skills.adapters import (
     thumbnail,
     tools,
 )
+from creator_skills.adapters import scenes as scene_cuts
 from creator_skills.core import animated_captions as anim
 from creator_skills.core import channel_art as art
 from creator_skills.core import stream_scenes as scenes
@@ -39,6 +40,7 @@ from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
 from creator_skills.core.lower_third import check_batch, check_lower_third, parse_rows
 from creator_skills.core.reel import check_cutlist
+from creator_skills.core.scenes import shots
 from creator_skills.core.silence import check_pauses, keep_segments
 from creator_skills.core.subtitles import fix, lint
 from creator_skills.core.thumbnail import check_thumbnail, crop_box, output_size
@@ -138,6 +140,24 @@ def _silence_qa(a: argparse.Namespace) -> tuple[dict, int]:
     path = Path(a.file)
     report = check_pauses(audio.silences(path, a.noise), probe.probe(path), a.max_pause)
     return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _scenes(a: argparse.Namespace) -> tuple[dict, int]:
+    if not 0 <= a.threshold <= 1:
+        raise ValueError(f"--threshold must be 0 to 1, got {a.threshold}")
+    if a.min_shot < 0:
+        raise ValueError(f"--min-shot must be 0 or more, got {a.min_shot}")
+    video = Path(a.video)
+    cuts = shots(scene_cuts.cut_times(video, a.threshold), probe.probe(video), a.min_shot)
+    cutlist.write(cuts, Path(a.out))
+    spans = [[s.start_s, s.end_s] for s in cuts.segments]
+    return {
+        "count": len(spans),
+        "shots": spans,
+        "threshold": a.threshold,
+        "min_shot_s": a.min_shot,
+        "out": a.out,
+    }, 0
 
 
 def _end_screen_check(path: Path, outro_start: float) -> tuple[dict, int]:
@@ -345,6 +365,7 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_animated_captions": bool(found["ffmpeg"] and found["ffprobe"]),
         "can_animated_overlay": bool(found["effectcraft-cli"] and found["ffmpeg"] and found["ffprobe"]),
         "can_stream_scenes": bool(found["effectcraft-cli"] or found["ffmpeg"]) and bool(found["ffprobe"]),
+        "can_scenes": bool(found["filmcraft-cli"] or found["ffmpeg"]) and bool(found["ffprobe"]),
         "can_lower_third": bool(found["effectcraft-cli"] or found["ffmpeg"]) and bool(found["ffprobe"]),
     }, 0 if can_probe else 2
 
@@ -520,6 +541,12 @@ def _parser() -> argparse.ArgumentParser:
     sa.add_argument("--max-pause", type=float, required=True, help="longest allowed pause, in seconds")
     sa.add_argument("--noise", type=float, default=-35.0, help="loudness in dB below which sound is silence")
     sa.set_defaults(run=_silence_qa)
+    sh = sub.add_parser("scenes", help="find shot boundaries and write them as a cut list for reel --cuts")
+    sh.add_argument("video")
+    sh.add_argument("--out", required=True)
+    sh.add_argument("--threshold", type=float, default=0.3, help="0 to 1; lower finds softer cuts")
+    sh.add_argument("--min-shot", type=float, default=1.0, help="shortest shot to keep, in seconds")
+    sh.set_defaults(run=_scenes)
     ep = sub.add_parser(
         "emote-pack", help="turn one square image into a spec-correct emote or badge set, then check it"
     )

@@ -108,6 +108,23 @@ SKILLS = [
         "related": ["audio-cleanup-qa", "export-qa", "subtitle-cutting"],
     },
     {
+        "slug": "scenes",
+        "group": "Video",
+        "title": "Detect scene cuts in a long video and list the shots",
+        "desc": "Find the hard cuts in a stream VOD, wedding, course or screen recording and write one shot "
+        "a line as a cut list. Free agent skill, no AI needed.",
+        "card": "Find the shot boundaries in a long recording and write them as a cut list.",
+        "intro": "A long recording is hard to cut by eye. The tool finds where the picture changes, "
+        "writes the shots to a file and hands it to the highlight reel.",
+        "checks": [
+            ("shots", "one start and end per shot, in time order, the first at 0 and the last at the end"),
+            ("min_shot", "no shot shorter than the minimum (1 s by default)"),
+        ],
+        "commands": ["creator-skills scenes vod.mp4 --out shots.txt --threshold 0.3 --min-shot 1.0"],
+        "limits": "Whether each cut is a real scene change, and which shots are worth keeping.",
+        "related": ["highlight-reel", "silence-cut", "chapters-qa"],
+    },
+    {
         "slug": "chapters-qa",
         "group": "Video",
         "title": "YouTube chapters checker: timestamps YouTube accepts",
