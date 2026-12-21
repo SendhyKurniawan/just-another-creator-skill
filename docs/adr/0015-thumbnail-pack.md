@@ -1,6 +1,6 @@
 # Thumbnail pack: thumbnail-qa and thumbnail, specs in core
 
-Status: proposed (2026-12-21)
+Status: accepted (2026-12-21, COO)
 
 ## Specs (checked 2026-12-21)
 Official page https://support.google.com/youtube/answer/72431 says: video thumbnails 3840x2160, minimum 640 px wide, 16:9; Shorts thumbnails 2160x3840, minimum 640 px high, 9:16; podcast playlist thumbnails 1:1; JPG or PNG; 50 MB at most (podcast 10 MB on mobile). The page names no safe zone and no timestamp zone. A/B "Test and compare" is at https://support.google.com/youtube/answer/16391400 (up to 3 thumbnails; nothing a file can be checked against). Older notes say 1280x720 and 2 MB: they are out of date. The timestamp overlap in the bottom-right corner is only [3P] and unmeasured, so it is not checked.
