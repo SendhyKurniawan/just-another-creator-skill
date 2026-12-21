@@ -265,3 +265,35 @@ def test_silence_cut_keep_too_big_exits_2(capsys, speech, tmp_path):
 def test_silence_qa_no_audio_exits_2(capsys, clips):
     code, out = run(capsys, "silence-qa", str(clips["noaudio"]), "--max-pause", "1")
     assert code == 2 and "audio track" in out["message"]
+
+
+def test_thumbnail_qa_passes_good_still(capsys, stills):
+    code, out = run(capsys, "thumbnail-qa", str(stills["good"]))
+    assert (code, out["passed"]) == (0, True)
+
+
+@pytest.mark.parametrize("still,check", [("square", "ratio"), ("tiny", "min_size"), ("gif", "format")])
+def test_thumbnail_qa_names_failed_check(capsys, stills, still, check):
+    code, out = run(capsys, "thumbnail-qa", str(stills[still]))
+    assert code == 1 and check in [f["check"] for f in out["findings"] if not f["ok"]]
+
+
+def test_thumbnail_qa_unknown_kind_exits_2(capsys, stills):
+    code, out = run(capsys, "thumbnail-qa", str(stills["good"]), "--kind", "banner")
+    assert code == 2 and "video" in out["message"]
+
+
+@pytest.mark.parametrize("still", ["square", "wide", "good"])
+def test_thumbnail_builds_a_passing_file(capsys, stills, tmp_path, still):
+    dst = tmp_path / "t.jpg"
+    code, out = run(capsys, "thumbnail", str(stills[still]), "--out", str(dst))
+    assert (code, out["passed"]) == (0, True)
+    code, out = run(capsys, "thumbnail-qa", str(dst))
+    assert code == 0
+
+
+def test_thumbnail_shorts_from_landscape(capsys, stills, tmp_path):
+    code, out = run(
+        capsys, "thumbnail", str(stills["good"]), "--out", str(tmp_path / "s.png"), "--kind", "shorts"
+    )
+    assert (code, out["target"]) == (0, "youtube-thumbnail-shorts")
