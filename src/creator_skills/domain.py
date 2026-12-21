@@ -107,3 +107,18 @@ class CutList:
 class Chapter:
     start_s: float
     title: str
+
+
+@dataclass(frozen=True)
+class Slot:
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+@dataclass(frozen=True)
+class SlotStats:
+    slot: Slot
+    motion: float
+    edge: float
