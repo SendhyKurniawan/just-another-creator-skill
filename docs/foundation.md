@@ -10,7 +10,7 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 - **Report**: file + target + findings; `passed` is true only when every finding is ok. Built only through core functions, never by hand in features.
 - **LoudnessInfo**: path, integrated_lufs, true_peak_db, lra (read with ffmpeg loudnorm; silence floored at -70).
 - **Cue**: start_s, end_s, text (lines split by newline). **Captions**: path + cues (ADR 0006). Target also carries caption limits (line chars, lines, chars a second, cue length).
-- **CropPlan**: source, crop box x/y/w/h (source pixels), out_w/out_h; one fixed crop a clip (ADR 0007).
+- **CropPlan**: source, crop size w/h (source pixels), out_w/out_h, keys: CropKey(t_s, x, y) in time order; one key = fixed crop, straight-line moves between keys (ADR 0007, 0009).
 - **Segment**: start_s, end_s. **CutList**: source + segments, in play order (ADR 0008).
 
 ## Modules (layers import only downward)
@@ -21,7 +21,7 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | core | `creator_skills.core.export_qa` | export rules | `check_export(info: MediaInfo, target: Target) -> Report` | how each rule compares |
 | core | `creator_skills.core.loudness_qa` | loudness rules | `check_loudness(info: LoudnessInfo, target: Target) -> Report` | window compares, fix hints |
 | core | `creator_skills.core.subtitles` | caption rules | `lint(caps: Captions, target: Target) -> Report`, `split(cue: Cue, max_chars: int) -> list[Cue]`, `fix(caps: Captions, target: Target) -> Captions` | wrapping, time sharing on split |
-| core | `creator_skills.core.vertical` | crop maths | `crop_plan(info: MediaInfo, target: Target, focus_x: float = 0.5) -> CropPlan` | aspect fit, clamping, even sizes |
+| core | `creator_skills.core.vertical` | crop maths | `crop_plan(info: MediaInfo, target: Target, focus: Sequence[tuple[float, float]] = ((0.0, 0.5),)) -> CropPlan` | aspect fit, clamping, even sizes, key checks |
 | core | `creator_skills.core.reel` | cut list rules | `check_cutlist(cuts: CutList, info: MediaInfo, target: Target) -> Report` | order, bounds, min length, total length |
 | adapters | `creator_skills.adapters.artcraft` | the ArtCraft app registry (install dirs, CLI names, ports, MCP args for FilmCraft, PhotoCraft, VectorCraft, EffectCraft) remade from Vinciux99/artcraft-claude-skills (MIT) | `cli(app: str) -> Path \| None`, `run(app: str, *args) -> str` (raises `ToolMissing`) | per-OS paths, ports |
 | adapters | `creator_skills.adapters.tools` | finding non-ArtCraft binaries (ffmpeg, ffprobe) | `find(name: str) -> Path \| None` (env `CREATOR_SKILLS_<NAME>`, then PATH), `run(exe, *args, stderr=False) -> str` | OS paths |
@@ -29,8 +29,8 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | adapters | `creator_skills.adapters.specs` | platform data | `target(name: str) -> Target`, `names() -> list[str]` | JSON file |
 | adapters | `creator_skills.adapters.audio` | loudness I/O | `measure(path) -> LoudnessInfo`, `normalize(path, target, out) -> Path` (ffmpeg loudnorm, two-pass linear) | ffmpeg filters, log parsing |
 | adapters | `creator_skills.adapters.captions` | caption files | `read(path) -> Captions`, `write(caps, out) -> Path` (SRT) | SRT format |
-| adapters | `creator_skills.adapters.cutlist` | cut list files | `read(path, source) -> CutList` (one `START END` a line) | time formats |
-| adapters | `creator_skills.adapters.render` | making files | `burn_in(video, srt, out) -> Path`, `reframe(plan: CropPlan, out) -> Path`, `cut(cuts: CutList, out) -> Path` (FilmCraft `run` script first, ffmpeg fallback; ADR 0006, 0007, 0008) | both backends |
+| adapters | `creator_skills.adapters.cutlist` | cut list files | `read(path, source) -> CutList` (one `START END` a line), `read_focus(path) -> list[tuple[float, float]]` (one `TIME FOCUS` a line) | time formats |
+| adapters | `creator_skills.adapters.render` | making files | `burn_in(video, srt, out) -> Path`, `reframe(plan: CropPlan, out) -> Path`, `cut(cuts: CutList, out) -> Path` (FilmCraft `run` script first, ffmpeg fallback; ADR 0006, 0007, 0008, 0009) | both backends |
 | features | `creator_skills.cli` | the command line | `creator-skills <skill> ...` prints ONE JSON line, exit 0 pass / 1 fail / 2 tool missing | argparse |
 | skills | `skills/artcraft/SKILL.md` | HOW to drive ArtCraft: setup, MCP connect, live vs headless, ground rules, troubleshooting (remade, compact, credited) | text | — |
 | skills | `skills/<name>/SKILL.md` | WHAT good work is: workflow, craft rules, checks. Says "drive the app with the artcraft skill" and never repeats control details | text; calls the CLI | — |
@@ -50,6 +50,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0004 Runtime is stdlib only; dev uses pytest, ruff, static-ffmpeg (rejected: runtime deps like ffmpeg-python).
 - 0006 Captions carry their path; SRT I/O in `adapters.captions`; render starts as `burn_in` (rejected: loose path argument; a general render plan before it is needed).
 - 0007 One fixed crop a clip: CropPlan, `core.vertical.crop_plan`, `render.reframe` (rejected: general render plan; subject tracking; moving crops).
+- 0009 Moving crop from focus keys: CropKey, CropPlan.keys, `crop_plan(focus=...)`, `cutlist.read_focus`, keyframed reframe (rejected: automatic tracking; a second plan type; eased motion).
 - 0008 Cut lists: CutList, `adapters.cutlist`, `core.reel.check_cutlist(cuts, info, target)`, `render.cut` (rejected: several sources; transitions; automatic highlight picking; reordering).
 
 ## Feature map
@@ -61,6 +62,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | loudness-qa | + core.loudness_qa, adapters.audio/tools/specs, cli, skills/loudness-qa | built |
 | subtitle-cutting | + domain Cue/Captions, core.subtitles, adapters.captions, adapters.render (burn_in), cli `subtitles-qa`, `burn-in`, skills/subtitle-cutting | built |
 | shorts-vertical | + domain CropPlan, core.vertical, adapters.render (reframe), cli `vertical`, skills/shorts-vertical; reuses check_export | built |
+| crop tracking | domain CropKey/CropPlan, core.vertical, adapters.cutlist (read_focus), adapters.render (reframe), cli `vertical --track`, skills/shorts-vertical | building |
 | highlight-reel | + domain Segment/CutList, core.reel, adapters.cutlist, adapters.render (cut), cli `reel`, skills/highlight-reel; reuses check_export | built |
 | design skills | later: adapters.playwright, core.layout checks | later |
 
@@ -75,3 +77,4 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 No interface above has to change for these; each adds a module. Passes.
 - 2026-12-21 recheck: shorts-vertical needed a plan type and a render call. Added by ADR 0007, approved by owner.
 - 2026-12-21 recheck: highlight-reel needed Segment/CutList, a cut list reader, a target on check_cutlist and a render call. Added by ADR 0008, approved by owner.
+- 2026-12-21 recheck: crop tracking needed a moving crop. CropPlan gets keys by ADR 0009, approved by owner.
