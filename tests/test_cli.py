@@ -518,3 +518,72 @@ def test_lower_thirds_bad_csv_exits_2(capsys, tmp_path):
     csv.write_text("who\nx\n", encoding="utf-8")
     code, _ = run(capsys, "lower-thirds", str(csv), "--out", str(tmp_path / "o"))
     assert code == 2
+
+
+def test_stinger_qa_measured_point_passes_wrong_point_fails(capsys, stingers):
+    code, out = run(capsys, "stinger-qa", str(stingers["wipe"]))
+    assert (code, out["passed"]) == (0, True)
+    code, out = run(capsys, "stinger-qa", str(stingers["wipe"]), "--point", "0.5")
+    bad = [f for f in out["findings"] if not f["ok"]]
+    assert code == 1 and [f["check"] for f in bad] == ["point"] and "ms" in bad[0]["fix"]
+
+
+def test_stinger_qa_late_point_is_moved(capsys, stingers):
+    _, out = run(capsys, "stinger-qa", str(stingers["late"]), "--point", "1.0")
+    assert not next(f for f in out["findings"] if f["check"] == "point")["ok"]
+
+
+def test_stinger_builds_and_passes(capsys, tmp_path, no_effectcraft):
+    out = tmp_path / "s.webm"
+    code, res = run(capsys, "stinger", "wipeInFromLeft", "--out", str(out))
+    assert (code, res["passed"]) == (0, True) and out.is_file()
+
+
+def test_scene_qa_seamless_and_jump(capsys, loops):
+    assert run(capsys, "scene-qa", str(loops["seamless"]), "--canvas", "320x180")[0] == 0
+    code, out = run(capsys, "scene-qa", str(loops["jump"]), "--canvas", "320x180")
+    assert code == 1 and {f["check"] for f in out["findings"] if not f["ok"]} == {"duration", "seam"}
+
+
+def test_scene_bad_canvas_exits_2(capsys, tmp_path):
+    code, _ = run(capsys, "scene", "brb", "--text", "x", "--out", str(tmp_path / "s.mp4"), "--canvas", "big")
+    assert code == 2
+
+
+def test_scene_builds_and_passes(capsys, tmp_path, no_effectcraft):
+    out = tmp_path / "s.mp4"
+    code, res = run(
+        capsys,
+        "scene",
+        "starting",
+        "--text",
+        "SOON",
+        "--out",
+        str(out),
+        "--canvas",
+        "320x180",
+        "--seconds",
+        "10",
+    )
+    assert (code, res["passed"]) == (0, True) and out.is_file()
+
+
+def test_alert_builds_and_passes_with_short_name(capsys, tmp_path, no_effectcraft):
+    out = tmp_path / "a.webm"
+    code, res = run(capsys, "alert", "Ada", "--out", str(out))
+    assert (code, res["passed"]) == (0, True) and out.is_file()
+    assert [p.name for p in tmp_path.iterdir()] == ["a.webm"]
+
+
+def test_alert_wide_name_fails_fit(capsys, tmp_path, no_effectcraft):
+    code, res = run(capsys, "alert", "W" * 40, "--out", str(tmp_path / "a.webm"))
+    assert code == 1 and "fit" in {f["check"] for f in res["findings"] if not f["ok"]}
+
+
+def test_alert_qa_names_overflow(capsys, alpha_clips):
+    code, out = run(capsys, "alert-qa", str(alpha_clips["wide"]), "--empty", str(alpha_clips["good"]))
+    assert code == 1 and "fit" in {f["check"] for f in out["findings"] if not f["ok"]}
+
+
+def test_doctor_has_stream_scenes_flag(capsys):
+    assert "can_stream_scenes" in run(capsys, "doctor")[1]
