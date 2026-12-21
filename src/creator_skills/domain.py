@@ -179,3 +179,21 @@ class ArtKind:
     formats: tuple[str, ...]
     safe: tuple[float, float] | None
     exact_width: bool
+
+
+@dataclass(frozen=True)
+class AlphaInfo:
+    path: str
+    codec: str | None
+    pix_fmt: str | None
+    has_alpha: bool
+
+
+@dataclass(frozen=True)
+class Box:
+    """Pixel rectangle, edges inclusive."""
+
+    x0: int
+    y0: int
+    x1: int
+    y1: int
