@@ -10,10 +10,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).parent.parent
 OUT = ROOT / "site"
-BASE = "https://sendhykurniawan.github.io/creator-skills/"
-REPO = "https://github.com/SendhyKurniawan/creator-skills"
-INSTALL = "uv tool install git+https://github.com/SendhyKurniawan/creator-skills"
-NAME = "creator-skills"
+BASE = "https://sendhykurniawan.github.io/just-another-creator-skill/"
+REPO = "https://github.com/SendhyKurniawan/just-another-creator-skill"
+INSTALL = "uv tool install git+https://github.com/SendhyKurniawan/just-another-creator-skill"
+NAME = "just-another-creator-skill"
 TAGLINE = "AI agent skills for YouTube, TikTok and Twitch creators"
 HOME_DESC = (
     "Free, open-source AI agent skills for YouTubers, TikTokers and Twitch streamers. Every skill ships "
@@ -447,7 +447,7 @@ BY_SLUG = {s["slug"]: s for s in SKILLS}
 
 FAQ = [
     (
-        "What is creator-skills?",
+        "What is just-another-creator-skill?",
         (
             "A set of free, open-source skills for AI agents such as Claude Code. Each skill teaches the agent a "
             "creator job, like cutting a Short or making Twitch emotes, and ships with a command that checks the "
@@ -475,7 +475,7 @@ FAQ = [
             "Twitch (emotes, badges, banners, panels) and OBS (stingers, scenes, alerts)."
         ),
     ),
-    ("Is it free?", "Yes. creator-skills is MIT licensed, and ArtCraft and FFmpeg are free and open source."),
+    ("Is it free?", "Yes. It is MIT licensed, and ArtCraft and FFmpeg are free and open source."),
 ]
 
 
@@ -488,11 +488,13 @@ def page(*, path, title, desc, body, ld):
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <title>{escape(title)}</title>
 <meta name="description" content="{escape(desc)}">
 <link rel="canonical" href="{url}">
 <meta name="robots" content="index, follow">
-<meta name="theme-color" content="#0f1115">
+<meta name="theme-color" content="#f7f8fa" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1115" media="(prefers-color-scheme: dark)">
 <link rel="icon" href="{up}favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{up}style.css">
 <meta property="og:type" content="website">
@@ -512,7 +514,7 @@ def page(*, path, title, desc, body, ld):
 </head>
 <body>
 <header class="top"><nav><a class="brand" href="{up or "./"}">{NAME}</a>
-<a href="{up}#skills">Skills</a><a href="{up}#install">Install</a><a href="{up}#faq">FAQ</a>
+<a href="{up}#skills">Skills</a><a href="{up}#install">Install</a><a href="{up}#roadmap">Roadmap</a><a href="{up}#faq">FAQ</a>
 <a href="{REPO}">GitHub</a></nav></header>
 <main>
 {body}
@@ -577,6 +579,17 @@ check that measures the real file, with no AI. A job is done when the file passe
 <pre><code>creator-skills export-qa video.mp4 --target youtube-shorts
 creator-skills loudness-qa video.mp4 --target youtube-1080p --fix fixed.mp4
 creator-skills targets</code></pre>
+</section>
+<section id="roadmap">
+<h2>Roadmap</h2>
+<ol class="steps">
+<li><strong>Checks and exact builds</strong> (done): {len(SKILLS)} skills that measure and make files to platform rules.</li>
+<li><strong>Understand the footage</strong> (done): <code>transcribe</code>, <code>moments</code>, <code>shape</code>, <code>track</code>, <code>scenes</code>.</li>
+<li><strong>The pipeline</strong> (next): <code>make shorts</code> and <code>make reel</code> with a <code>plan.json</code>, checkpoints, <code>--auto</code>, a style file and <code>revise</code>.</li>
+<li><strong>Creative picture and sound</strong>: layout, zoom, transitions, beats, look, sound effects, music, overlays, B-roll, hooks.</li>
+<li><strong>Package and learn</strong>: best-frame thumbnails, all-platform export, metadata checks, learn a style from a reference video.</li>
+</ol>
+<p>Details: <a href="{REPO}/blob/master/docs/roadmap.md">docs/roadmap.md</a>.</p>
 </section>
 <section id="faq">
 <h2>FAQ</h2>

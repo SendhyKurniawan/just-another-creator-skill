@@ -49,7 +49,7 @@ Tested agent skills for creator work (ArtCraft first, FFmpeg fallback). Verify e
 
 ### Issue tracker
 
-GitHub Issues on SendhyKurniawan/creator-skills, via `gh`. See `docs/agents/issue-tracker.md`.
+GitHub Issues on SendhyKurniawan/just-another-creator-skill, via `gh`. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

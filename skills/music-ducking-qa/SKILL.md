@@ -14,7 +14,7 @@ The tool needs the voice alone and the music alone, as two audio files over the 
 ## 2. Check
 
 ```
-uvx creator-skills ducking-qa <voice.wav> <music.wav> [--min-gap-db 10] [--min-recover-db 6] [--gate -45]
+creator-skills ducking-qa <voice.wav> <music.wav> [--min-gap-db 10] [--min-recover-db 6] [--gate -45]
 ```
 Output: `passed`, `findings`. Exit 0 pass, 1 fail, 2 bad input (no speech in the voice stem, different lengths, missing tool).
 
@@ -31,7 +31,7 @@ Route 1, FilmCraft (live, with the `artcraft` skill): open the project, run `ess
 
 Route 2, FFmpeg:
 ```
-uvx creator-skills duck <voice.wav> <music.wav> --out <music_ducked.wav> [--ratio 8]
+creator-skills duck <voice.wav> <music.wav> --out <music_ducked.wav> [--ratio 8]
 ```
 It writes the ducked music stem and checks it against the voice in one go. Raise `--ratio` to duck deeper. Put the new stem back under the voice in the editor, or mix with FFmpeg `amix`.
 

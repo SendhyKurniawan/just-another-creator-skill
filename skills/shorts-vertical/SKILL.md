@@ -11,7 +11,7 @@ A vertical crop keeps about a third of a 16:9 frame. The craft is picking which 
 
 Probe the source and watch it once:
 ```
-uvx creator-skills probe <video>
+creator-skills probe <video>
 ```
 Find where the subject sits across the frame for most of the clip. Write it as a **focus** from 0 (left edge) to 1 (right edge): 0.5 is the centre, 0.3 is a speaker just left of centre.
 
@@ -24,8 +24,8 @@ If the subject stays put, one focus is enough. If it moves across the frame, wri
 ```
 For a still camera with one moving subject, let the tool draft the track, then check it by eye:
 ```
-uvx creator-skills track <video> --out track.txt [--every 0.5] [--max-speed 0.5]
-uvx creator-skills track-qa track.txt --max-speed 0.5
+creator-skills track <video> --out track.txt [--every 0.5] [--max-speed 0.5]
+creator-skills track-qa track.txt --max-speed 0.5
 ```
 `--every` is seconds between samples; `--max-speed` is the fastest the focus may move, in frame widths a second. It follows whatever differs from the median frame, so a panning camera or several movers gives a wandering track: fix those keys by hand. Exit 0 pass, 1 too fast, 2 bad input.
 
@@ -34,9 +34,9 @@ The crop holds before the first key and after the last, and moves in a straight 
 ## 2. Crop and check
 
 ```
-uvx creator-skills vertical <video> --target <name> --out <out.mp4> [--focus 0.5 | --track track.txt]
+creator-skills vertical <video> --target <name> --out <out.mp4> [--focus 0.5 | --track track.txt]
 ```
-Targets: `youtube-shorts`, `tiktok`, `instagram-reels` (see `uvx creator-skills targets`). It uses FilmCraft when it is installed and falls back to FFmpeg. It prints the export check of the new file: `passed`, `findings`, plus `crop` (box size `w`, `h` and the `keys` it used, each `t`, `x`, `y` in source pixels). Exit 0 pass, 1 fail, 2 for bad input or a missing tool.
+Targets: `youtube-shorts`, `tiktok`, `instagram-reels` (see `creator-skills targets`). It uses FilmCraft when it is installed and falls back to FFmpeg. It prints the export check of the new file: `passed`, `findings`, plus `crop` (box size `w`, `h` and the `keys` it used, each `t`, `x`, `y` in source pixels). Exit 0 pass, 1 fail, 2 for bad input or a missing tool.
 
 A failed finding is about the source, not the crop: `duration` (cut the clip shorter), `fps` (re-export the source at a listed rate), `audio` (add a sound track).
 

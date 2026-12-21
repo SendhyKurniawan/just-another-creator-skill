@@ -18,7 +18,7 @@ A lower third is the name and title bar in the bottom left of the picture. Here 
 ## 2. One lower third
 
 ```
-uvx creator-skills lower-third --name "Ada Lovelace" --title "Analyst" --out ada.mov [--format prores|webm]
+creator-skills lower-third --name "Ada Lovelace" --title "Analyst" --out ada.mov [--format prores|webm]
 ```
 EffectCraft renders it (its built-in Lower Third, background removed). Without EffectCraft, FFmpeg draws a plain bar. Then it checks the clip. Output: `passed` and `findings`: `alpha` (real alpha, clear at frame 0), `duration` (4 to 8 s), `safe` (inside the safe area), `fit` (text inside the plate). Exit 0 pass, 1 fail, 2 bad input or tool missing.
 
@@ -27,14 +27,14 @@ If `fit` fails, shorten the name or title.
 ## 3. A whole guest list
 
 ```
-uvx creator-skills lower-thirds guests.csv --out clips/ [--format prores|webm]
+creator-skills lower-thirds guests.csv --out clips/ [--format prores|webm]
 ```
 The CSV has a header line `name,title`. One clip per row, named `01-ada-lovelace.mov`. Each clip is checked, and the batch is checked too: one clip per row, no repeated rows, same length. Fix the rows the report names, then run again.
 
 ## 4. Check a clip you made
 
 ```
-uvx creator-skills lower-third-qa clip.mov --empty empty.mov
+creator-skills lower-third-qa clip.mov --empty empty.mov
 ```
 `empty.mov` is the same template rendered with empty text. It shows where the plate is.
 

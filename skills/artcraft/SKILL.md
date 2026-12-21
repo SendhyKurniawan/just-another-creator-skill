@@ -9,7 +9,7 @@ This skill is only HOW to drive the apps. WHAT good work looks like lives in the
 
 ## 1. Find what is installed
 
-Run `uvx creator-skills doctor`. It prints the path of every app CLI (`filmcraft-cli`, `effectcraft-cli`, `photocraft-cli`, `vectorcraft-cli`) and of `ffmpeg`/`ffprobe`. On Windows the CLIs sit next to the app (`%ProgramFiles%\<App>\<app>-cli.exe`) and are not on PATH. Point to another copy with `CREATOR_SKILLS_<APP>_CLI=<path>`.
+Run `creator-skills doctor`. It prints the path of every app CLI (`filmcraft-cli`, `effectcraft-cli`, `photocraft-cli`, `vectorcraft-cli`) and of `ffmpeg`/`ffprobe`. On Windows the CLIs sit next to the app (`%ProgramFiles%\<App>\<app>-cli.exe`) and are not on PATH. Point to another copy with `CREATOR_SKILLS_<APP>_CLI=<path>`.
 
 No app and no FFmpeg → tell the user to install ArtCraft from https://github.com/storytold (the Launcher installs all apps) or FFmpeg, then stop.
 
@@ -58,7 +58,7 @@ Launcher for live mode: start the app with `--control <port>` (PhotoCraft also w
 - **Explicit targets.** Pass ids (`clips`, `item`, `layers`, `ids`) instead of relying on the selection. Re-inspect after any step that creates or moves things; ids come from inspect, never from memory.
 - **Small steps, then look.** After each visible change render a frame or screenshot and look at it. Wrong → undo (`edit.undo`).
 - **Long jobs.** Exports and filters can be jobs: pass `"wait": true`, or poll `jobs.list` and cancel with `jobs.cancel`.
-- **Save and export only with the user's OK**, to a new path. Then check the output with the matching check (video: `uvx creator-skills export-qa <file> --target <name>`).
+- **Save and export only with the user's OK**, to a new path. Then check the output with the matching check (video: `creator-skills export-qa <file> --target <name>`).
 - **Close the control port when done.** FilmCraft, EffectCraft and VectorCraft have no auth on it.
 
 App quirks worth knowing before you start:

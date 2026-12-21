@@ -10,14 +10,14 @@ Three steps turn a long video into cut lists with clean edges. The tool scores a
 ## 1. Transcribe
 
 ```
-uvx creator-skills transcribe <video> --out transcript.json
+creator-skills transcribe <video> --out transcript.json
 ```
 Runs local speech-to-text in FilmCraft (`transcript.generate`, whisper) and saves every word with its start and end in seconds. It needs FilmCraft with speech-to-text and a model: if it exits 2, run `filmcraft-cli exec transcript.downloadModel` (or ask the user to install it). A transcript from another tool works too if it has the same shape: `{"words": [{"text", "start", "end"}]}` in seconds.
 
 ## 2. Rank the moments
 
 ```
-uvx creator-skills moments <video> --transcript transcript.json --keywords "wow,no way" --out moments.json
+creator-skills moments <video> --transcript transcript.json --keywords "wow,no way" --out moments.json
 ```
 Scores 8-second windows: loud peaks (50%), keyword hits (30%), fast speech (20%). Output is best first, each with a score and `reasons` (`loud`, `keyword:...`, `fast`). Add the user's own words as keywords: names, jokes, "let's go". Use `--window` for longer or shorter clips and `--top` for how many.
 
@@ -26,8 +26,8 @@ Read the top few against the transcript. The score is a hint, not taste: drop a 
 ## 3. Shape and cut
 
 ```
-uvx creator-skills shape <video> --transcript transcript.json --moments moments.json --pick 1,3 --target youtube-shorts --out cuts.txt
-uvx creator-skills reel <video> --cuts cuts.txt --target youtube-shorts --transcript transcript.json --out reel.mp4
+creator-skills shape <video> --transcript transcript.json --moments moments.json --pick 1,3 --target youtube-shorts --out cuts.txt
+creator-skills reel <video> --cuts cuts.txt --target youtube-shorts --transcript transcript.json --out reel.mp4
 ```
 `shape` grows each pick to whole sentences, so the clip has setup, payoff and a beat of aftermath, and never starts or ends inside a word. Overlapping picks merge. `--max` (default 60 s) trims the setup first. It writes a plain cut list the `highlight-reel` skill reads; edit it by hand if a range is wrong.
 

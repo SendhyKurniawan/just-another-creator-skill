@@ -9,7 +9,7 @@ A video that looks fine in the editor can still be rejected, cropped or squashed
 
 ## 1. Pick the target
 
-`uvx creator-skills targets` lists them. Map the user's words:
+`creator-skills targets` lists them. Map the user's words:
 - "short", "shorts", "vertical" + YouTube → `youtube-shorts`; TikTok → `tiktok`; Reels / Instagram → `instagram-reels`
 - normal YouTube upload → `youtube-1080p` (or `youtube-4k` when the source is 4K)
 
@@ -18,9 +18,9 @@ Several platforms named → check against each one. None named and you cannot te
 ## 2. Run the check
 
 ```
-uvx creator-skills export-qa <file> --target <name>
+creator-skills export-qa <file> --target <name>
 ```
-It prints one JSON line: `passed`, plus `findings` (each with `check`, `ok`, `expected`, `actual`, `fix`). Exit 0 = pass, 1 = fail, 2 = no backend or bad input (run `uvx creator-skills doctor` and read the `artcraft` skill).
+It prints one JSON line: `passed`, plus `findings` (each with `check`, `ok`, `expected`, `actual`, `fix`). Exit 0 = pass, 1 = fail, 2 = no backend or bad input (run `creator-skills doctor` and read the `artcraft` skill).
 
 Checks: `resolution`, `fps`, `duration`, `video_codec`, `audio`.
 

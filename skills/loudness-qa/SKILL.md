@@ -9,14 +9,14 @@ Platforms turn loud videos down and leave quiet ones quiet. A mix that is too qu
 
 ## 1. Pick the target
 
-Same names as `export-qa`: `uvx creator-skills targets`. The loudness window is the same for all of them today: -16 to -12 LUFS integrated, true peak at most -1 dBTP, loudness range at most 12 LU. This is common practice (about -14 LUFS), not a published platform rule.
+Same names as `export-qa`: `creator-skills targets`. The loudness window is the same for all of them today: -16 to -12 LUFS integrated, true peak at most -1 dBTP, loudness range at most 12 LU. This is common practice (about -14 LUFS), not a published platform rule.
 
 ## 2. Run the check
 
 ```
-uvx creator-skills loudness-qa <file> --target <name>
+creator-skills loudness-qa <file> --target <name>
 ```
-One JSON line: `passed` plus `findings` (`check`, `ok`, `expected`, `actual`, `fix`). Exit 0 pass, 1 fail, 2 no FFmpeg, no audio track or bad input (run `uvx creator-skills doctor`).
+One JSON line: `passed` plus `findings` (`check`, `ok`, `expected`, `actual`, `fix`). Exit 0 pass, 1 fail, 2 no FFmpeg, no audio track or bad input (run `creator-skills doctor`).
 
 Checks: `loudness` (integrated LUFS), `true_peak` (dBTP), `lra` (loudness range, LU).
 
@@ -31,7 +31,7 @@ Checks: `loudness` (integrated LUFS), `true_peak` (dBTP), `lra` (loudness range,
 
 No project file, or only gain is wrong: let the tool make a fixed copy.
 ```
-uvx creator-skills loudness-qa <file> --target <name> --fix <out.mp4>
+creator-skills loudness-qa <file> --target <name> --fix <out.mp4>
 ```
 It does a two-pass linear normalize to the middle of the window (about -14 LUFS), copies the video untouched, writes AAC audio, then checks the new file. It changes gain only: it cannot fix a too-wide `lra`, and a file that is far too quiet with loud peaks may still fail `true_peak`. Those go back to the mix.
 

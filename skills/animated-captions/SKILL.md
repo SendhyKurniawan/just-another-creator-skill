@@ -17,8 +17,8 @@ Word times are a guess. An SRT has only cue times, so each cue's time is shared 
 
 | You want | Command | Needs |
 |---|---|---|
-| Captions drawn into the video (upload ready) | `uvx creator-skills captions-animate <file.srt> --target youtube-shorts --video <video> --out <out.mp4> --style karaoke` | FFmpeg |
-| A see-through clip to lay over the video in an editor | `uvx creator-skills captions-animate <file.srt> --target youtube-shorts --out <out.mov>` | EffectCraft (see the `artcraft` skill), FFmpeg |
+| Captions drawn into the video (upload ready) | `creator-skills captions-animate <file.srt> --target youtube-shorts --video <video> --out <out.mp4> --style karaoke` | FFmpeg |
+| A see-through clip to lay over the video in an editor | `creator-skills captions-animate <file.srt> --target youtube-shorts --out <out.mov>` | EffectCraft (see the `artcraft` skill), FFmpeg |
 
 - `--style karaoke`: a colour sweeps over each word on its time. `--style pop`: each word appears on its time with a small bounce. The see-through clip supports only `pop`, and its pop runs about 1 s from the cue start, not on word times.
 - No EffectCraft? Use the burned version. The command exits 2 with that hint.
@@ -39,8 +39,8 @@ The safe zone is left 10%, right 15%, top 15%, bottom 25% of the frame. These ar
 
 Check a file you already have:
 ```
-uvx creator-skills captions-animate-qa <out.mp4> <file.srt> --base <video-without-captions>
-uvx creator-skills captions-animate-qa <out.mov> <file.srt>
+creator-skills captions-animate-qa <out.mp4> <file.srt> --base <video-without-captions>
+creator-skills captions-animate-qa <out.mov> <file.srt>
 ```
 
 ## 4. Fix a failure

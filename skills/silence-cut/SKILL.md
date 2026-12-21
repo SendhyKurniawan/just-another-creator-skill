@@ -22,7 +22,7 @@ Cut talking video: a talking head, a course, a podcast, a tutorial. Do not cut m
 ## 3. Cut and check
 
 ```
-uvx creator-skills silence-cut <video> --out <out.mp4> [--min-pause 0.5] [--keep 0.15] [--noise -35]
+creator-skills silence-cut <video> --out <out.mp4> [--min-pause 0.5] [--keep 0.15] [--noise -35]
 ```
 It finds the pauses, joins the speech (FilmCraft when it is installed, FFmpeg otherwise), then looks for pauses again in the new file. Output: `passed`, `findings`. The `pause` finding names the longest pause left. Exit 0 pass, 1 fail, 2 for bad input or a missing tool.
 
@@ -34,7 +34,7 @@ The cut keeps the source shape. Chain `export-qa` for a platform check and `loud
 
 The tool cannot hear words. To also drop "um", "uh" and "you know", use the FilmCraft transcript tools live: they need a speech model, so the tool never runs them. Drive the app with the `artcraft` skill, run FilmCraft's transcript `removeFillers`, and `removePauses` if you want the app to cut the pauses instead. Then check the saved export:
 ```
-uvx creator-skills silence-qa <video> --max-pause 0.8
+creator-skills silence-qa <video> --max-pause 0.8
 ```
 
 ## 5. Craft the check cannot see

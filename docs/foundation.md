@@ -74,7 +74,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 
 ## Load-bearing choices (ADRs)
 
-- 0001 One Python package, run by skills as `uvx creator-skills` (rejected: standalone scripts copied into each skill folder).
+- 0001 One Python package, run by skills as `creator-skills` (install and name: ADR 0025) (rejected: standalone scripts copied into each skill folder).
 - 0002 ArtCraft first, FFmpeg fallback, both behind adapters (rejected: ArtCraft only; FFmpeg only).
 - 0003 Checks run on generated fixtures in CI, no AI (rejected: agent evals in CI).
 - 0005 Control know-how lives in one `artcraft` skill + adapter, remade from Vinciux99/artcraft-claude-skills (MIT, credited); craft skills never repeat it (rejected: depend on the other plugin; repeat control steps in every skill).
@@ -93,6 +93,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0018 Lower thirds and the shared EffectCraft render adapter: AlphaInfo/Box, `core.lower_third`, `adapters.alpha`, `adapters.effects` (rejected: shipping a template file; trusting pix_fmt for alpha; extending MediaInfo; FilmCraft for alpha) — accepted.
 - 0019 Stream scenes kit: `core.stream_scenes`, `alpha.coverage`, `frames.seam`, `effects.stinger/scene/alert` (rejected: new domain types; reading the point from the file; a fixed seam limit; writing OBS scene files; track matte; baked countdowns; placement geometry) — accepted.
 - 0014 Audio clean-up QA: `AudioHealth`, `FixPlan`, `audio.health`/`audio.clean`, `core.cleanup`, `render.clean_audio` (rejected: FFT in Python; auto declip; sibilance/echo checks; a target; AI denoise).
+- 0025 Rename to just-another-creator-skill; skills call the installed `creator-skills` command, not `uvx` (rejected: renaming the command too) — accepted.
 - 0013 Music ducking QA: Levels, `core.ducking`, `audio.levels`/`duck`, two stems in (rejected: mixed-file input, which needs AI; FilmCraft generateDucking in the CLI).
 - 0020 Channel art: ArtKind in data, `core.channel_art`, reuse `thumbnail.build` (rejected: a pixel check for the safe box; the old 2048x1152 minimum; a new build function; copying a core import across core modules).
 - 0008 Cut lists: CutList, `adapters.cutlist`, `core.reel.check_cutlist(cuts, info, target)`, `render.cut` (rejected: several sources; transitions; automatic highlight picking; reordering).

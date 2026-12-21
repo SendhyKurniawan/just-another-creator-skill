@@ -11,7 +11,7 @@ A reel is a promise kept fast: every range earns its seconds or goes. The tool j
 
 Probe the source for its length, then watch or scrub it:
 ```
-uvx creator-skills probe <video>
+creator-skills probe <video>
 ```
 Good moments have a clear start and a payoff: the joke and the laugh, the play and the reaction, the question and the sharp answer. Use what you have to find them: chat spikes, the user's own timestamps, a transcript, loud parts of the audio. Note each one as a start and an end time. For a long talking video, the `transcribe-moments` skill ranks moments and writes a cut list with clean sentence edges.
 
@@ -33,9 +33,9 @@ Times are seconds (`725.5`) or `m:ss` / `h:mm:ss`, with decimals if you need the
 ## 3. Cut and check
 
 ```
-uvx creator-skills reel <video> --cuts <cuts.txt> --target <name> --out <out.mp4>
+creator-skills reel <video> --cuts <cuts.txt> --target <name> --out <out.mp4>
 ```
-See `uvx creator-skills targets` for names. It checks the cut list first. If the list fails, nothing is rendered and the findings name the bad ranges by line order: `order` (overlap or backwards), `inside` (past the end of the source, or end before start), `min_length` (under 0.5 s), `duration` (too long for the target). Fix the list and run it again.
+See `creator-skills targets` for names. It checks the cut list first. If the list fails, nothing is rendered and the findings name the bad ranges by line order: `order` (overlap or backwards), `inside` (past the end of the source, or end before start), `min_length` (under 0.5 s), `duration` (too long for the target). Fix the list and run it again.
 
 A good list is cut (FilmCraft when it is installed, FFmpeg otherwise) and the new file gets the export check: `passed`, `findings`. Exit 0 pass, 1 fail, 2 for bad input or a missing tool.
 

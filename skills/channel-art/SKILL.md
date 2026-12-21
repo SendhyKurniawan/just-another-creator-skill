@@ -23,14 +23,14 @@ The Twitch Creator Camp page names no sizes (checked 2026-12-21). Safe box of th
 ## 2. Build
 
 ```
-uvx creator-skills channel-art <image> --kind <kind> --out <file.jpg|png> [--focus 0.5]
+creator-skills channel-art <image> --kind <kind> --out <file.jpg|png> [--focus 0.5]
 ```
 It crops the largest area of the kind's ratio (panels keep the whole image), scales it (PhotoCraft when installed, FFmpeg otherwise), then checks the new file. `--focus` 0..1 slides the crop along the free side. It never upscales: a small source fails `min_size`, so get a bigger one.
 
 ## 3. Check
 
 ```
-uvx creator-skills channel-art-qa <file> --kind <kind>
+creator-skills channel-art-qa <file> --kind <kind>
 ```
 Output: `passed`, `findings` (`format`, `ratio`, `min_size` or `exact_width`, `file_size`) and `safe_box` as `[x, y, w, h]` in pixels (null for kinds without one). Exit 0 pass, 1 fail, 2 bad input or a missing tool. Each failed finding has a `fix`.
 

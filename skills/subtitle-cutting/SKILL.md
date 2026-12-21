@@ -14,7 +14,7 @@ Use the SRT the user has. If they only have the video, make a first draft from t
 ## 2. Run the check
 
 ```
-uvx creator-skills subtitles-qa <file.srt> --target <name>
+creator-skills subtitles-qa <file.srt> --target <name>
 ```
 It prints one JSON line with `passed` and `findings`. Each finding has `check`, `ok`, `expected`, `actual` (names the worst cue) and `fix`. Exit 0 pass, 1 fail, 2 for a broken file or bad input.
 
@@ -30,7 +30,7 @@ It prints one JSON line with `passed` and `findings`. Each finding has `check`, 
 
 Layout problems (`line_length`, `lines`) can be fixed by the tool:
 ```
-uvx creator-skills subtitles-qa <file.srt> --target <name> --fix <fixed.srt>
+creator-skills subtitles-qa <file.srt> --target <name> --fix <fixed.srt>
 ```
 It rewraps each cue to the line width and splits long cues, sharing the time by text length. Then it checks the new file. It never changes the words.
 
@@ -48,12 +48,12 @@ Cutting craft the check cannot see:
 
 Only when the user wants the text drawn into the picture (for Shorts, TikTok and Reels, where caption files often get ignored). Check first, then:
 ```
-uvx creator-skills burn-in <video> <fixed.srt> --out <out.mp4>
+creator-skills burn-in <video> <fixed.srt> --out <out.mp4>
 ```
 It uses FilmCraft when it is installed and falls back to FFmpeg. It prints `{"file": ...}`. For vertical video, keep the captions above the bottom fifth of the frame, where the app buttons and the description sit. If the default spot is too low, set the caption style margin in the app (see the `artcraft` skill) and export from there.
 
 ## 5. Re-check and report
 
-Done only when `subtitles-qa` exits 0 and, after burn-in, `uvx creator-skills export-qa <out.mp4> --target <name>` also exits 0. Report in 2-3 lines: target, the checks that failed before and what was changed, PASS/FAIL.
+Done only when `subtitles-qa` exits 0 and, after burn-in, `creator-skills export-qa <out.mp4> --target <name>` also exits 0. Report in 2-3 lines: target, the checks that failed before and what was changed, PASS/FAIL.
 
 Not checked: spelling, whether the text matches the speech, and whether the burned-in text is hidden by the platform's buttons. Watch the first seconds on a phone.

@@ -20,14 +20,14 @@ Art that reads at 28 px: one bold shape, thick outline, three or four flat colou
 ## 2. Build and check
 
 ```
-uvx creator-skills emote-pack <source.png> --kind twitch-emote --out <folder>
-uvx creator-skills emote-pack <source.png> --kind twitch-badge --out <folder>
+creator-skills emote-pack <source.png> --kind twitch-emote --out <folder>
+creator-skills emote-pack <source.png> --kind twitch-badge --out <folder>
 ```
 It checks the source first and builds nothing if the source fails (`square`, `min-size`, `alpha`). Then it writes `<name>-<size>.png` per size (PhotoCraft when installed, FFmpeg otherwise) and checks the set. Output: `passed`, `findings`. Exit 0 pass, 1 fail, 2 bad input or a missing tool.
 
 Check hand-made files with:
 ```
-uvx creator-skills emote-qa <folder> --kind twitch-emote
+creator-skills emote-qa <folder> --kind twitch-emote
 ```
 Files must end in `-<size>.png`, for example `wave-112.png`.
 

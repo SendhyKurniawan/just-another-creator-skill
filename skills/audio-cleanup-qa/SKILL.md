@@ -10,7 +10,7 @@ Bad audio loses viewers faster than bad picture. The tool measures four problems
 ## 1. Check
 
 ```
-uvx creator-skills cleanup-qa <file> [--max-floor -50] [--max-hum 10]
+creator-skills cleanup-qa <file> [--max-floor -50] [--max-hum 10]
 ```
 Output: `passed`, `findings`, `before` (the raw numbers). Exit 0 pass, 1 fail, 2 for bad input or a missing tool. Works on audio files and on video files.
 
@@ -26,7 +26,7 @@ Output: `passed`, `findings`, `before` (the raw numbers). Exit 0 pass, 1 fail, 2
 ## 2. Fix
 
 ```
-uvx creator-skills cleanup-qa <file> --fix <out.wav|out.mp4>
+creator-skills cleanup-qa <file> --fix <out.wav|out.mp4>
 ```
 It plans only what failed, renders the copy (FilmCraft Essential Sound repair first, FFmpeg filters otherwise), measures the copy and reports `findings` for the repair:
 - `noise_drop`: the floor fell by at least 6 dB.

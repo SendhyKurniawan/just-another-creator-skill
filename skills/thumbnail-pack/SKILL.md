@@ -22,14 +22,14 @@ JPG or PNG, 50 MB at most. The page names no safe zone. The build default is 192
 ## 2. Build
 
 ```
-uvx creator-skills thumbnail <image> --out <thumb.jpg> [--kind video] [--width 1920] [--focus 0.5]
+creator-skills thumbnail <image> --out <thumb.jpg> [--kind video] [--width 1920] [--focus 0.5]
 ```
 It crops the largest area of the right ratio, scales it (PhotoCraft when installed, FFmpeg otherwise), then checks the new file. `--focus` 0..1 moves the crop along the free side: 0 = left or top, 1 = right or bottom. Pick it so the face and the subject stay in. Never upscale a small source: get a bigger one.
 
 ## 3. Check
 
 ```
-uvx creator-skills thumbnail-qa <file> [--kind video]
+creator-skills thumbnail-qa <file> [--kind video]
 ```
 Output: `passed` and four `findings`: `format`, `ratio`, `min_size`, `file_size`. Exit 0 pass, 1 fail, 2 bad input or a missing tool. Each failed finding has a `fix`.
 

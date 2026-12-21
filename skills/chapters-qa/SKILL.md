@@ -11,7 +11,7 @@ Chapters let a viewer jump to the part they came for. The tool checks YouTube's 
 
 Probe the video for its length, then get the section starts. If the video is in a FilmCraft project with markers, export the markers with the `artcraft` skill. Otherwise use a transcript, the script, or the user's own timestamps.
 ```
-uvx creator-skills probe <video>
+creator-skills probe <video>
 ```
 
 ## 2. Write the list
@@ -28,7 +28,7 @@ Times are `m:ss` or `h:mm:ss`. Other text in the file (a paragraph of descriptio
 ## 3. Check
 
 ```
-uvx creator-skills chapters-qa <chapters.txt> --video <video> [--fix <out.txt>]
+creator-skills chapters-qa <chapters.txt> --video <video> [--fix <out.txt>]
 ```
 Rules (YouTube's): the first chapter is at `0:00`, at least 3 chapters, times strictly rising, each chapter at least 10 s (the last one to the end of the video), a title on each. Findings: `first`, `count`, `order`, `min_length`, `titles`, `inside` (a start past the end of the video). Chapters are named by line order. Fix the list and run again.
 

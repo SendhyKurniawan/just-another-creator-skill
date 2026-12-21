@@ -14,7 +14,7 @@ Hard cuts only: edited video, multi-camera, a recording with scene switches. A s
 ## 2. Find the shots
 
 ```
-uvx creator-skills scenes <video> --out <shots.txt> [--threshold 0.3] [--min-shot 1.0]
+creator-skills scenes <video> --out <shots.txt> [--threshold 0.3] [--min-shot 1.0]
 ```
 Output: JSON with `count` and `shots` (start, end in seconds). `shots.txt` is one `START END` a line. FilmCraft detects first when it is installed, FFmpeg's scene filter otherwise. Exit 0 on success, 2 for bad input or a missing tool. No cut found is still exit 0, with one shot.
 
@@ -27,7 +27,7 @@ Output: JSON with `count` and `shots` (start, end in seconds). `shots.txt` is on
 
 Open `shots.txt`, delete the shots you do not want, and give it to `highlight-reel`:
 ```
-uvx creator-skills reel <video> --cuts <shots.txt> --target <name> --out <reel.mp4>
+creator-skills reel <video> --cuts <shots.txt> --target <name> --out <reel.mp4>
 ```
 Keep the shots in time order; `reel` refuses overlap and shots under 0.5 s.
 

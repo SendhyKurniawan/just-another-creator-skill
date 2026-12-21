@@ -20,7 +20,7 @@ The page names no safe area. The tool's slot layout (two video boxes, one subscr
 ## 2. Check a video you made
 
 ```
-uvx creator-skills end-screen-qa <video> --outro-start <seconds>
+creator-skills end-screen-qa <video> --outro-start <seconds>
 ```
 `--outro-start` is the second where your outro begins. Output: `passed` and `findings`: `length` (25 s), `outro` (5 to 20 s to the end), `quiet` (the slots are flat and still; the finding names the busy ones). Exit 0 pass, 1 fail, 2 for bad input or a missing tool.
 
@@ -29,7 +29,7 @@ If `quiet` fails, move text, logos and motion out of the slot boxes, or make the
 ## 3. Add a plain outro
 
 ```
-uvx creator-skills end-screen-build <video> --out <out.mp4> [--seconds 10]
+creator-skills end-screen-build <video> --out <out.mp4> [--seconds 10]
 ```
 It appends a flat dark outro (silent if the video has sound) and runs the check with the outro start at the old end. `--seconds` is 5 to 20. Uses FFmpeg. If the video is under 25 s with the outro, `length` fails: lengthen the video.
 

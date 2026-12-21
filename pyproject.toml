@@ -1,5 +1,5 @@
 [project]
-name = "creator-skills"
+name = "just-another-creator-skill"
 version = "0.1.0"
 description = "Tested agent skills for creator work: ArtCraft first, FFmpeg fallback."
 readme = "README.md"
@@ -14,6 +14,9 @@ creator-skills = "creator_skills.cli:main"
 [build-system]
 requires = ["uv_build>=0.9.18,<0.10.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "creator_skills"
 
 [dependency-groups]
 dev = [
