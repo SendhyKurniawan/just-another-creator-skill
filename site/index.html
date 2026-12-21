@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>creator-skills: agent skills that prove their own output</title>
+<meta name="description" content="Agent skills for YouTubers, TikTokers and Twitch streamers. Every skill ships with a check that runs on the real file, with no AI.">
+<style>
+:root{--bg:#0f1115;--card:#171a21;--line:#262b36;--text:#e8eaf0;--dim:#9aa3b5;--accent:#7cc4ff;--ok:#7ee2a8}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text)}
+a{color:var(--accent)}
+main{max-width:1040px;margin:0 auto;padding:56px 24px 80px}
+h1{font-size:clamp(2rem,5vw,3rem);line-height:1.15;margin:0 0 12px}
+h2{margin:56px 0 16px;font-size:1.5rem}
+h3{margin:0 0 6px;font-size:1.05rem}
+.lead{font-size:1.2rem;color:var(--dim);max-width:720px;margin:0 0 28px}
+.btns{display:flex;gap:12px;flex-wrap:wrap}
+.btn{display:inline-block;padding:10px 18px;border-radius:8px;border:1px solid var(--line);text-decoration:none;color:var(--text);font-weight:600}
+.btn.primary{background:var(--accent);color:#0b1220;border-color:var(--accent)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px}
+.card p{margin:0 0 10px;color:var(--dim);font-size:.95rem}
+code,pre{font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:.88rem}
+.card code{color:var(--ok)}
+pre{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;overflow-x:auto}
+.group{color:var(--dim);font-size:.85rem;text-transform:uppercase;letter-spacing:.08em;margin:28px 0 10px}
+ol li{margin-bottom:8px}
+footer{margin-top:64px;color:var(--dim);font-size:.9rem;border-top:1px solid var(--line);padding-top:20px}
+</style>
+</head>
+<body>
+<main>
+<h1>Agent skills that prove their own output</h1>
+<p class="lead">Skills for YouTubers, TikTokers and Twitch streamers. Every skill ships with a check that runs on the real file, with no AI. "Done" means the file passes, not that the model says so.</p>
+<div class="btns">
+<a class="btn primary" href="https://github.com/SendhyKurniawan/creator-skills">View on GitHub</a>
+<a class="btn" href="#install">Install</a>
+</div>
+
+<h2>How it works</h2>
+<div class="grid">
+<div class="card"><h3>1. The agent does the work</h3><p>It drives the free, open-source <a href="https://github.com/storytold">ArtCraft</a> apps (FilmCraft, EffectCraft, PhotoCraft, VectorCraft), or FFmpeg when they are not installed.</p></div>
+<div class="card"><h3>2. A real check runs</h3><p>The <code>creator-skills</code> command measures the file: size, fps, LUFS, safe zones, reading speed, file limits.</p></div>
+<div class="card"><h3>3. Pass or fix</h3><p>One JSON line out. Exit 0 pass, 1 fail, 2 missing tool or bad input. Many checks can write a fixed copy.</p></div>
+</div>
+
+<h2>Skills</h2>
+<p class="group">Video</p>
+<div class="grid">
+<div class="card"><h3>export-qa</h3><p>Is this export ready for Shorts, TikTok, Reels or YouTube? Finds and fixes size, fps, length, codec and audio problems.</p><code>creator-skills export-qa</code></div>
+<div class="card"><h3>shorts-vertical</h3><p>Turn a 16:9 video into a 9:16 Short, TikTok or Reel by cropping where you point, then check it.</p><code>creator-skills vertical</code></div>
+<div class="card"><h3>highlight-reel</h3><p>Join the best moments of a long stream or podcast into one short clip from a list of time ranges.</p><code>creator-skills reel</code></div>
+<div class="card"><h3>silence-cut</h3><p>Cut the dead air out of talking video, then check no long pause is left.</p><code>creator-skills silence-cut</code></div>
+<div class="card"><h3>chapters-qa</h3><p>Write and check YouTube chapters (the timestamp list in a description).</p><code>creator-skills chapters-qa</code></div>
+<div class="card"><h3>end-screen-and-outro-kit</h3><p>Make sure a video ends right: an outro of the right length with empty, quiet slots for end screen elements.</p><code>creator-skills end-screen-qa</code></div>
+</div>
+<p class="group">Captions</p>
+<div class="grid">
+<div class="card"><h3>subtitle-cutting</h3><p>Captions easy to read on a phone: line length, lines, reading speed and timing. Rewraps and burns in.</p><code>creator-skills subtitles-qa</code></div>
+<div class="card"><h3>animated-captions</h3><p>Word pop or karaoke captions for vertical video, burned in or as a see-through clip, kept in the safe zone.</p><code>creator-skills captions-animate</code></div>
+</div>
+<p class="group">Audio</p>
+<div class="grid">
+<div class="card"><h3>loudness-qa</h3><p>Too quiet, too loud or clipping? Checks LUFS, true peak and loudness range, and makes a normalized copy.</p><code>creator-skills loudness-qa</code></div>
+<div class="card"><h3>music-ducking-qa</h3><p>Music sits under the voice while someone talks and comes back up in the pauses.</p><code>creator-skills ducking-qa</code></div>
+<div class="card"><h3>audio-cleanup-qa</h3><p>Finds noise, mains hum, clipping and DC offset, fixes them, and proves the fix did not hurt the voice.</p><code>creator-skills cleanup-qa</code></div>
+</div>
+<p class="group">Graphics</p>
+<div class="grid">
+<div class="card"><h3>thumbnail-pack</h3><p>Make and check YouTube thumbnails, with variants for A/B "Test and compare".</p><code>creator-skills thumbnail-qa</code></div>
+<div class="card"><h3>channel-art</h3><p>YouTube banner, Twitch profile banner, offline screen and panels at the right size and safe area.</p><code>creator-skills channel-art-qa</code></div>
+<div class="card"><h3>emote-pack</h3><p>One square image to a spec-correct Twitch emote set (112/56/28 px) or sub-badge set.</p><code>creator-skills emote-pack</code></div>
+<div class="card"><h3>lower-third-pack</h3><p>Name-and-title lower thirds as transparent clips, one or a whole guest list from a CSV.</p><code>creator-skills lower-third</code></div>
+</div>
+<p class="group">Live streaming</p>
+<div class="grid">
+<div class="card"><h3>stream-scenes-kit</h3><p>OBS stinger transitions, looping starting soon / BRB / ending screens, and follow or sub alerts.</p><code>creator-skills stinger</code></div>
+<div class="card"><h3>artcraft</h3><p>How the agent drives the ArtCraft apps: MCP setup, live vs headless, troubleshooting.</p><code>creator-skills doctor</code></div>
+</div>
+
+<h2 id="install">Install</h2>
+<ol>
+<li>Copy the folders you want from <code>skills/</code> into <code>~/.claude/skills/</code> (or your agent's skills folder).</li>
+<li>Install <a href="https://docs.astral.sh/uv/">uv</a>, then check your setup:</li>
+</ol>
+<pre>uvx --from git+https://github.com/SendhyKurniawan/creator-skills creator-skills doctor</pre>
+<ol start="3"><li>Have ArtCraft (FilmCraft) or FFmpeg installed. <code>doctor</code> shows what it found.</li></ol>
+
+<h2>Use the checker directly</h2>
+<pre>creator-skills export-qa video.mp4 --target youtube-shorts
+creator-skills loudness-qa video.mp4 --target youtube-1080p --fix fixed.mp4
+creator-skills targets</pre>
+
+<footer>MIT license. Built on <a href="https://github.com/storytold">ArtCraft</a> and FFmpeg. Source on <a href="https://github.com/SendhyKurniawan/creator-skills">GitHub</a>.</footer>
+</main>
+</body>
+</html>

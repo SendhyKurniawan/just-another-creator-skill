@@ -1,5 +1,7 @@
 # creator-skills
 
+Site: https://sendhykurniawan.github.io/creator-skills/
+
 Agent skills for creator work that **prove their own output**. Every skill ships with a check that runs on the real file, with no AI, so "done" means the file passes, not that the model says so.
 
 Works with the free, open-source [ArtCraft](https://github.com/storytold) apps (FilmCraft, EffectCraft, PhotoCraft, VectorCraft: Adobe-style, Apache-2.0) and falls back to FFmpeg when they are not installed.
@@ -14,6 +16,17 @@ Works with the free, open-source [ArtCraft](https://github.com/storytold) apps (
 | `subtitle-cutting` | Are the captions easy to read on a phone? Checks line length, lines, reading speed and timing, rewraps long cues, and burns captions into the video | `creator-skills subtitles-qa`, `creator-skills burn-in` |
 | `shorts-vertical` | Turn a 16:9 video into a 9:16 Short / TikTok / Reel: crops where you point it, scales to the platform size, then checks the result | `creator-skills vertical` |
 | `highlight-reel` | Join the best moments of a long video into one short clip from a list of time ranges, then check the result | `creator-skills reel` |
+| `silence-cut` | Cut the dead air out of talking video, then check no long pause is left | `creator-skills silence-cut`, `creator-skills silence-qa` |
+| `chapters-qa` | Write and check YouTube chapters (the timestamp list in a description) | `creator-skills chapters-qa` |
+| `end-screen-and-outro-kit` | Check a video ends right: outro length and empty, quiet slots for end screen elements | `creator-skills end-screen-qa`, `creator-skills end-screen-build` |
+| `animated-captions` | Word pop or karaoke captions for vertical video, burned in or as a see-through clip | `creator-skills captions-animate`, `creator-skills captions-animate-qa` |
+| `music-ducking-qa` | Music sits under the voice while someone talks and comes back up in the pauses | `creator-skills ducking-qa`, `creator-skills duck` |
+| `audio-cleanup-qa` | Finds and fixes noise, mains hum, clipping and DC offset, and proves the voice was not hurt | `creator-skills cleanup-qa` |
+| `thumbnail-pack` | Make and check YouTube thumbnails, with variants for A/B tests | `creator-skills thumbnail-qa`, `creator-skills thumbnail` |
+| `channel-art` | YouTube banner, Twitch profile banner, offline screen and panels at the right size and safe area | `creator-skills channel-art-qa`, `creator-skills channel-art` |
+| `emote-pack` | One square image to a spec-correct Twitch emote or sub-badge set | `creator-skills emote-pack`, `creator-skills emote-qa` |
+| `lower-third-pack` | Name-and-title lower thirds as transparent clips, one or a guest list from a CSV | `creator-skills lower-third`, `creator-skills lower-third-qa` |
+| `stream-scenes-kit` | OBS stinger transitions, looping starting soon / BRB / ending screens, follow and sub alerts | `creator-skills stinger`, `creator-skills scene`, `creator-skills alert` |
 
 ## Install
 
