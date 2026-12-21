@@ -48,3 +48,21 @@ def box(path: Path, at_s: float) -> Box | None:
     )
     m = _BBOX.search(log)
     return Box(int(m[1]), int(m[3]), int(m[2]), int(m[4])) if m else None
+
+
+def diff_box(video: Path, base: Path, at_s: float) -> Box | None:
+    """Bounding box of pixels that differ clearly between a burned video and its source in one frame."""
+    for p in (video, base):
+        if not p.is_file():
+            raise FileNotFoundError(p)
+    at = f"{at_s:g}"
+    # why: min_val skips the faint re-encode noise so only drawn text counts; shortcut: 64 of 255, tune if a pale caption is missed
+    graph = "[0][1]blend=all_mode=difference,format=gray,bbox=min_val=64"
+    log = tools.run(
+        _need("ffmpeg"),
+        *("-v", "info", "-ss", at, "-i", str(video), "-ss", at, "-i", str(base)),
+        *("-frames:v", "1", "-filter_complex", graph, "-f", "null", "-"),
+        stderr=True,
+    )
+    m = _BBOX.search(log)
+    return Box(int(m[1]), int(m[3]), int(m[2]), int(m[4])) if m else None

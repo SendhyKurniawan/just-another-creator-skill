@@ -40,3 +40,24 @@ def test_errors(tmp_path):
     bad.write_text("nope")
     with pytest.raises(tools.ToolFailed):
         alpha.probe(bad)
+
+
+def test_diff_box_finds_drawn_box_and_none_when_same(tmp_path, clips):
+    import subprocess
+
+    from conftest import FFMPEG
+
+    burned = tmp_path / "b.mp4"
+    cmd = [FFMPEG, "-v", "error", "-y", "-i", str(clips["good"]), "-vf"]
+    cmd += [
+        "drawbox=x=200:y=1200:w=300:h=100:color=white:t=fill",
+        "-c:v",
+        "libx264",
+        "-crf",
+        "18",
+        str(burned),
+    ]
+    subprocess.run(cmd, check=True)
+    b = alpha.diff_box(burned, clips["good"], 1.0)
+    assert b is not None and abs(b.x0 - 200) <= 2 and abs(b.y1 - 1299) <= 2
+    assert alpha.diff_box(clips["good"], clips["good"], 1.0) is None

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from creator_skills.adapters import (
     alpha,
+    animate,
     artcraft,
     audio,
     captions,
@@ -26,6 +27,7 @@ from creator_skills.adapters import (
     thumbnail,
     tools,
 )
+from creator_skills.core import animated_captions as anim
 from creator_skills.core import channel_art as art
 from creator_skills.core.chapters import check_chapters
 from creator_skills.core.cleanup import check_fix, check_health, plan_fix
@@ -197,6 +199,42 @@ def _lower_thirds(a: argparse.Namespace) -> tuple[dict, int]:
     }, 0 if passed else 1
 
 
+def _animated_check(clip: Path, caps, base: Path | None):
+    info = probe.probe(clip)
+    size = (info.width or 0, info.height or 0)
+
+    def at(t: float):
+        return alpha.diff_box(clip, base, t) if base else alpha.box(clip, t)
+
+    return anim.check_animated(
+        caps, size, [at(t) for t in anim.mid_times(caps)], [at(t) for _, t in anim.gap_times(caps)]
+    )
+
+
+def _captions_animate_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    return _report(
+        _animated_check(Path(a.file), captions.read(Path(a.srt)), Path(a.base) if a.base else None)
+    )
+
+
+def _captions_animate(a: argparse.Namespace) -> tuple[dict, int]:
+    t = specs.target(a.target)
+    caps = captions.read(Path(a.srt))
+    linted = lint(caps, t)
+    if not linted.passed:
+        return _report(linted)
+    out = Path(a.out)
+    if a.video:
+        video = Path(a.video)
+        info = probe.probe(video)
+        size = (info.width or t.width, info.height or t.height)
+        clip = animate.burn(video, anim.to_ass(caps, size, a.style), out)
+        return _report(_animated_check(clip, caps, video))
+    size = (t.width, t.height)
+    clip = animate.overlay(caps, out, size, anim.safe_box(size), a.style)
+    return _report(_animated_check(clip, caps, None))
+
+
 def _probe(a: argparse.Namespace) -> tuple[dict, int]:
     return asdict(probe.probe(Path(a.file))), 0
 
@@ -222,6 +260,8 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_end_screen": bool(found["ffmpeg"]),
         "can_cleanup_qa": bool(found["ffmpeg"]),
         "can_duck": bool(found["ffmpeg"] and found["ffprobe"]),
+        "can_animated_captions": bool(found["ffmpeg"] and found["ffprobe"]),
+        "can_animated_overlay": bool(found["effectcraft-cli"] and found["ffmpeg"] and found["ffprobe"]),
         "can_lower_third": bool(found["effectcraft-cli"] or found["ffmpeg"]) and bool(found["ffprobe"]),
     }, 0 if can_probe else 2
 
@@ -490,6 +530,23 @@ def _parser() -> argparse.ArgumentParser:
     ls.add_argument("--out", required=True, help="folder for the clips")
     ls.add_argument("--format", choices=effects.FORMATS, default="prores")
     ls.set_defaults(run=_lower_thirds)
+    ca = sub.add_parser(
+        "captions-animate",
+        help="animated captions from an SRT: burned into --video (ffmpeg), or an alpha clip (EffectCraft), then checked",
+    )
+    ca.add_argument("srt")
+    ca.add_argument("--target", required=True)
+    ca.add_argument("--out", required=True, help=".mp4 with --video, .mov alpha clip without")
+    ca.add_argument("--video", help="burn into this video; without it, make an alpha clip")
+    ca.add_argument("--style", choices=anim.STYLES, default="pop", help="karaoke needs --video")
+    ca.set_defaults(run=_captions_animate)
+    cq = sub.add_parser(
+        "captions-animate-qa", help="check animated captions: visible, inside the safe zone, not lingering"
+    )
+    cq.add_argument("file")
+    cq.add_argument("srt")
+    cq.add_argument("--base", help="the video without captions (for a burned file); omit for an alpha clip")
+    cq.set_defaults(run=_captions_animate_qa)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)

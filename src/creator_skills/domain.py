@@ -197,3 +197,10 @@ class Box:
     y0: int
     x1: int
     y1: int
+
+
+@dataclass(frozen=True)
+class Word:
+    text: str
+    start_s: float
+    end_s: float
