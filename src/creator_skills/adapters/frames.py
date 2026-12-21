@@ -46,3 +46,22 @@ def slot_stats(path: Path, slots: Sequence[Slot], start_s: float, rate: float = 
         motion = sum(_mean_diff(a, b) for a, b in itertools.pairwise(frames)) / max(len(frames) - 1, 1)
         out.append(SlotStats(slot, motion, sum(_edge(f) for f in frames) / len(frames)))
     return out
+
+
+def seam(path: Path) -> tuple[float, float]:
+    """(mean pixel step from the last frame to the first, median step between neighbours in the middle third), both 0 to 255."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    exe = tools.find("ffmpeg")
+    if exe is None:
+        raise tools.ToolMissing("ffmpeg not found; install FFmpeg or set CREATOR_SKILLS_FFMPEG")
+    cmd = [str(exe), "-v", "error", "-i", str(path), "-vf", f"scale={W * 2}:{H * 2},format=gray"]
+    r = subprocess.run([*cmd, "-f", "rawvideo", "-"], check=False, capture_output=True)
+    if r.returncode:
+        raise tools.ToolFailed(r.stderr.decode("utf-8", "replace").strip() or "ffmpeg failed")
+    n = W * H * 4
+    fr = [r.stdout[i : i + n] for i in range(0, len(r.stdout) - n + 1, n)]
+    if len(fr) < 3:
+        raise tools.ToolFailed(f"too few frames in {path.name}")
+    mid = sorted(_mean_diff(a, b) for a, b in itertools.pairwise(fr[len(fr) // 3 : 2 * len(fr) // 3 + 1]))
+    return _mean_diff(fr[-1], fr[0]), mid[len(mid) // 2]
