@@ -518,3 +518,69 @@ def test_lower_thirds_bad_csv_exits_2(capsys, tmp_path):
     csv.write_text("who\nx\n", encoding="utf-8")
     code, _ = run(capsys, "lower-thirds", str(csv), "--out", str(tmp_path / "o"))
     assert code == 2
+
+
+def _srt(
+    tmp_path,
+    text="1\n00:00:00,100 --> 00:00:01,000\nhello world\n\n2\n00:00:01,100 --> 00:00:01,900\nsecond cue\n",
+):
+    p = tmp_path / "c.srt"
+    p.write_text(text, encoding="utf-8")
+    return p
+
+
+def test_captions_animate_burn_then_qa(capsys, clips, tmp_path):
+    srt, out = _srt(tmp_path), tmp_path / "o.mp4"
+    code, res = run(
+        capsys,
+        "captions-animate",
+        str(srt),
+        "--target",
+        "youtube-shorts",
+        "--video",
+        str(clips["good"]),
+        "--out",
+        str(out),
+        "--style",
+        "karaoke",
+    )
+    assert (code, res["passed"]) == (0, True)
+    code, res = run(capsys, "captions-animate-qa", str(out), str(srt), "--base", str(clips["good"]))
+    assert (code, res["passed"]) == (0, True)
+
+
+def test_captions_animate_bad_srt_fails_lint(capsys, clips, tmp_path):
+    srt = _srt(tmp_path, "1\n00:00:00,100 --> 00:00:00,300\nhello\n")
+    code, res = run(
+        capsys,
+        "captions-animate",
+        str(srt),
+        "--target",
+        "youtube-shorts",
+        "--video",
+        str(clips["good"]),
+        "--out",
+        str(tmp_path / "o.mp4"),
+    )
+    assert code == 1 and not res["passed"]
+
+
+def test_captions_animate_overlay_without_effectcraft_exits_2(capsys, tmp_path, monkeypatch):
+    from creator_skills.adapters import artcraft
+
+    monkeypatch.setattr(artcraft, "cli", lambda app: None)
+    code, res = run(
+        capsys,
+        "captions-animate",
+        str(_srt(tmp_path)),
+        "--target",
+        "youtube-shorts",
+        "--out",
+        str(tmp_path / "o.mov"),
+    )
+    assert code == 2 and "burn" in res["message"]
+
+
+def test_doctor_lists_animated_flags(capsys):
+    _, res = run(capsys, "doctor")
+    assert "can_animated_captions" in res and "can_animated_overlay" in res
