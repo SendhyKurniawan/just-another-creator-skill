@@ -25,3 +25,22 @@ def test_bad_line_names_its_number(tmp_path, line):
 def test_missing_file_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         cutlist.read(tmp_path / "nope.txt", "v.mp4")
+
+
+def test_read_focus_parses_keys_and_comments(tmp_path):
+    f = tmp_path / "track.txt"
+    f.write_text("# pan\n0 0.2\n1:02.5 0.8  # end\n\n", encoding="utf-8")
+    assert cutlist.read_focus(f) == [(0.0, 0.2), (62.5, 0.8)]
+
+
+@pytest.mark.parametrize("line", ["0", "0 0.5 1", "abc 0.5", "0 left"])
+def test_read_focus_bad_line_names_its_number(tmp_path, line):
+    f = tmp_path / "track.txt"
+    f.write_text(f"0 0.5\n{line}\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="track.txt line 2"):
+        cutlist.read_focus(f)
+
+
+def test_read_focus_missing_file_raises(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        cutlist.read_focus(tmp_path / "nope.txt")

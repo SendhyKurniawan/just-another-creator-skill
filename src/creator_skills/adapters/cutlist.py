@@ -34,3 +34,23 @@ def read(path: Path, source: str) -> CutList:
             ) from None
         segments.append(Segment(round(start, 3), round(end, 3)))
     return CutList(source, tuple(segments))
+
+
+def read_focus(path: Path) -> list[tuple[float, float]]:
+    """One `TIME FOCUS` key a line (time like a cut list, focus 0 to 1); `#` starts a comment. ValueError names the line."""
+    if not path.is_file():
+        raise FileNotFoundError(path)
+    keys = []
+    for n, line in enumerate(path.read_text(encoding="utf-8-sig").splitlines(), 1):
+        words = line.split("#", 1)[0].split()
+        if not words:
+            continue
+        try:
+            if len(words) != 2:
+                raise ValueError(line)
+            keys.append((round(_secs(words[0]), 3), float(words[1])))
+        except ValueError:
+            raise ValueError(
+                f"{path.name} line {n}: want 'TIME FOCUS' like '0 0.3' or '1:20 0.75', got {line.strip()!r}"
+            ) from None
+    return keys
