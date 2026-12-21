@@ -1,6 +1,6 @@
 # Music ducking QA: Levels, core.ducking, audio.levels, audio.duck
 
-Status: proposed (2026-12-21)
+Status: accepted (2026-12-21, COO)
 
 ## Decision
 Input is **two stems**: the voice track and the music track, as separate audio files of the same length. Telling voice from music in one mixed file needs source separation (AI), which CI forbids (ADR 0003), so the CLI does not accept a mixed file. The skill tells the agent to export stems from the editor first (solo each track).
