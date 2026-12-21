@@ -29,6 +29,7 @@ Open-source agent skills for creator work (video first, design later). ArtCraft 
 | core | `creator_skills.core.vertical` | crop maths | `crop_plan(info: MediaInfo, target: Target, focus: Sequence[tuple[float, float]] = ((0.0, 0.5),)) -> CropPlan` | aspect fit, clamping, even sizes, key checks |
 | core | `creator_skills.core.chapters` | YouTube chapter rules | `check_chapters(chapters: list[Chapter], info: MediaInfo) -> Report` | rule numbers |
 | core | `creator_skills.core.silence` | pause rules | `keep_segments(silences: list[Segment], info: MediaInfo, keep_s: float = 0.15) -> CutList`, `check_pauses(silences: list[Segment], info: MediaInfo, max_pause_s: float) -> Report` | padding, longest pause |
+| core | `creator_skills.core.track` | subject track rules | `smooth(samples: list[tuple[float, float \| None]], max_speed: float = 0.5) -> list[tuple[float, float]]`, `check_track(keys: list[tuple[float, float]], max_speed: float) -> Report` (ADR 0023) | hold, median, speed cap, speed check |
 | core | `creator_skills.core.reel` | cut list rules | `check_cutlist(cuts: CutList, info: MediaInfo, target: Target) -> Report` | order, bounds, min length, total length |
 | core | `creator_skills.core.ducking` | music-under-voice rules | `check_ducking(voice: Levels, music: Levels, min_gap_db=10.0, min_recover_db=6.0, gate_db=-45.0, min_gap_s=1.0) -> Report` | speech gate, power means, gap finding |
 | adapters | `creator_skills.adapters.audio` (ducking) | stem levels, ducking | `levels(path, step_s=0.1) -> Levels`, `duck(voice, music, out, ratio=8.0) -> Path` (ffmpeg astats, sidechaincompress) | filter graphs, log parsing |
@@ -80,6 +81,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 - 0011 Silence cut: `audio.silences`, `core.silence`, reuse `render.cut` (rejected: FilmCraft transcript route in CLI; filler words in CLI; a target; a Silence type).
 - 0016 End screen and outro: Slot/SlotStats, `core.end_screen`, `adapters.frames`, `render.outro` (rejected: EffectCraft adapter function; custom slots; scene detection for the outro start; a target) — accepted.
 - 0021 Animated captions: Word, `core.animated_captions`, `adapters.animate` (burn = ffmpeg ASS, overlay = EffectCraft pop only), `alpha.diff_box` (exception to 0002; rejected: ffmpeg alpha route, word times from audio, word times on Cue) — accepted.
+- 0023 Track: `frames.motion_x`, `core.track`, `cutlist.write_focus`; focus keys stay `list[tuple[float, float]]` (rejected: face/person detection, numpy/opencv, frame-to-frame difference, a Track type) - accepted.
 - 0018 Lower thirds and the shared EffectCraft render adapter: AlphaInfo/Box, `core.lower_third`, `adapters.alpha`, `adapters.effects` (rejected: shipping a template file; trusting pix_fmt for alpha; extending MediaInfo; FilmCraft for alpha) — accepted.
 - 0019 Stream scenes kit: `core.stream_scenes`, `alpha.coverage`, `frames.seam`, `effects.stinger/scene/alert` (rejected: new domain types; reading the point from the file; a fixed seam limit; writing OBS scene files; track matte; baked countdowns; placement geometry) — accepted.
 - 0014 Audio clean-up QA: `AudioHealth`, `FixPlan`, `audio.health`/`audio.clean`, `core.cleanup`, `render.clean_audio` (rejected: FFT in Python; auto declip; sibilance/echo checks; a target; AI denoise).
@@ -97,6 +99,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | subtitle-cutting | + domain Cue/Captions, core.subtitles, adapters.captions, adapters.render (burn_in), cli `subtitles-qa`, `burn-in`, skills/subtitle-cutting | built |
 | shorts-vertical | + domain CropPlan, core.vertical, adapters.render (reframe), cli `vertical`, skills/shorts-vertical; reuses check_export | built |
 | crop tracking | domain CropKey/CropPlan, core.vertical, adapters.cutlist (read_focus), adapters.render (reframe), cli `vertical --track`, skills/shorts-vertical | built |
+| track | core.track, adapters.frames (motion_x), adapters.cutlist (write_focus), cli `track`, `track-qa`, skills/shorts-vertical | built |
 | highlight-reel | + domain Segment/CutList, core.reel, adapters.cutlist, adapters.render (cut), cli `reel`, skills/highlight-reel; reuses check_export | built |
 | chapters-qa | + domain Chapter, core.chapters, adapters.chapters, cli `chapters-qa`, skills/chapters-qa; reuses probe | built |
 | silence-cut | core.silence, adapters.audio (silences), adapters.render (cut), cli `silence-cut`, `silence-qa`, skills/silence-cut | built |
