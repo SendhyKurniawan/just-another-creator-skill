@@ -245,3 +245,23 @@ def test_chapters_qa_bad_list_fails_and_fix_normalises(capsys, long_clip, tmp_pa
     f.write_text("Chapters\n0:00 Intro\n0:12 Middle\n0:27 End\n", encoding="utf-8")
     code, out = run(capsys, "chapters-qa", str(f), "--video", str(long_clip), "--fix", str(fixed))
     assert code == 0 and fixed.read_text(encoding="utf-8") == "0:00 Intro\n0:12 Middle\n0:27 End\n"
+
+
+def test_silence_cut_removes_the_pause_and_passes(capsys, speech, tmp_path):
+    out_file = tmp_path / "tight.mp4"
+    code, out = run(capsys, "silence-qa", str(speech["gap"]), "--max-pause", "0.6")
+    assert (code, out["passed"]) == (1, False)
+    code, out = run(capsys, "silence-cut", str(speech["gap"]), "--out", str(out_file))
+    assert (code, out["passed"]) == (0, True)
+    assert run(capsys, "silence-qa", str(out_file), "--max-pause", "0.6")[0] == 0
+
+
+def test_silence_cut_keep_too_big_exits_2(capsys, speech, tmp_path):
+    args = ["silence-cut", str(speech["gap"]), "--out", str(tmp_path / "x.mp4"), "--keep", "0.3"]
+    code, out = run(capsys, *args)
+    assert (code, out["error"]) == (2, "ValueError")
+
+
+def test_silence_qa_no_audio_exits_2(capsys, clips):
+    code, out = run(capsys, "silence-qa", str(clips["noaudio"]), "--max-pause", "1")
+    assert code == 2 and "audio track" in out["message"]

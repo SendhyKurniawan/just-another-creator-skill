@@ -11,6 +11,7 @@ from creator_skills.core.chapters import check_chapters
 from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
 from creator_skills.core.reel import check_cutlist
+from creator_skills.core.silence import check_pauses, keep_segments
 from creator_skills.core.subtitles import fix, lint
 from creator_skills.core.vertical import crop_plan
 
@@ -72,6 +73,24 @@ def _chapters_qa(a: argparse.Namespace) -> tuple[dict, int]:
     return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
 
 
+def _silence_cut(a: argparse.Namespace) -> tuple[dict, int]:
+    if 2 * a.keep >= a.min_pause:
+        raise ValueError(f"--keep {a.keep} is too big: 2 * keep must be below --min-pause {a.min_pause}")
+    video = Path(a.video)
+    found = audio.silences(video, a.noise, a.min_pause)
+    cuts = keep_segments(found, probe.probe(video), a.keep)
+    done = render.cut(cuts, Path(a.out))
+    # why: pads of keep seconds are left on both sides of a removed pause, so allow a little over min_pause
+    report = check_pauses(audio.silences(done, a.noise, a.min_pause), probe.probe(done), a.min_pause + 0.1)
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _silence_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    path = Path(a.file)
+    report = check_pauses(audio.silences(path, a.noise), probe.probe(path), a.max_pause)
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
 def _probe(a: argparse.Namespace) -> tuple[dict, int]:
     return asdict(probe.probe(Path(a.file))), 0
 
@@ -92,6 +111,7 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_burn_in": bool(found["filmcraft-cli"] or found["ffmpeg"]),
         "can_reframe": bool(found["filmcraft-cli"] or found["ffmpeg"]),
         "can_cut": bool(found["filmcraft-cli"] or found["ffmpeg"]),
+        "can_silence_cut": bool(found["ffmpeg"]),
     }, 0 if can_probe else 2
 
 
@@ -142,6 +162,18 @@ def _parser() -> argparse.ArgumentParser:
         "--fix", metavar="OUT", help="write the list in clean m:ss form to OUT, then check that copy"
     )
     cq.set_defaults(run=_chapters_qa)
+    sc = sub.add_parser("silence-cut", help="cut the pauses out of a video, then check the result")
+    sc.add_argument("video")
+    sc.add_argument("--out", required=True)
+    sc.add_argument("--min-pause", type=float, default=0.5, help="shortest silence to cut, in seconds")
+    sc.add_argument("--keep", type=float, default=0.15, help="silence kept on each side of a cut, in seconds")
+    sc.add_argument("--noise", type=float, default=-35.0, help="loudness in dB below which sound is silence")
+    sc.set_defaults(run=_silence_cut)
+    sa = sub.add_parser("silence-qa", help="check that no pause in a video is longer than a limit")
+    sa.add_argument("file")
+    sa.add_argument("--max-pause", type=float, required=True, help="longest allowed pause, in seconds")
+    sa.add_argument("--noise", type=float, default=-35.0, help="loudness in dB below which sound is silence")
+    sa.set_defaults(run=_silence_qa)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)
