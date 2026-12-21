@@ -124,3 +124,18 @@ class EmoteKind:
     name: str
     sizes: tuple[int, ...]
     max_bytes: int
+
+
+@dataclass(frozen=True)
+class Slot:
+    x: float
+    y: float
+    w: float
+    h: float
+
+
+@dataclass(frozen=True)
+class SlotStats:
+    slot: Slot
+    motion: float
+    edge: float

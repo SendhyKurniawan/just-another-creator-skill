@@ -13,6 +13,7 @@ from creator_skills.adapters import (
     chapters,
     cutlist,
     emotes,
+    frames,
     image,
     probe,
     render,
@@ -22,6 +23,7 @@ from creator_skills.adapters import (
 )
 from creator_skills.core.chapters import check_chapters
 from creator_skills.core.emote import check_set, check_source
+from creator_skills.core.end_screen import DEFAULT_SLOTS, OUTRO_MAX_S, OUTRO_MIN_S, check_end_screen
 from creator_skills.core.export_qa import check_export
 from creator_skills.core.loudness_qa import check_loudness
 from creator_skills.core.reel import check_cutlist
@@ -106,6 +108,24 @@ def _silence_qa(a: argparse.Namespace) -> tuple[dict, int]:
     return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
 
 
+def _end_screen_check(path: Path, outro_start: float) -> tuple[dict, int]:
+    info = probe.probe(path)
+    stats = frames.slot_stats(path, DEFAULT_SLOTS, outro_start) if 0 <= outro_start < info.duration_s else []
+    report = check_end_screen(info, outro_start, stats)
+    return {**asdict(report), "passed": report.passed}, 0 if report.passed else 1
+
+
+def _end_screen_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    return _end_screen_check(Path(a.file), a.outro_start)
+
+
+def _end_screen_build(a: argparse.Namespace) -> tuple[dict, int]:
+    if not OUTRO_MIN_S <= a.seconds <= OUTRO_MAX_S:
+        raise ValueError(f"--seconds must be {OUTRO_MIN_S:g} to {OUTRO_MAX_S:g}, got {a.seconds}")
+    start = probe.probe(Path(a.video)).duration_s
+    return _end_screen_check(render.outro(Path(a.video), Path(a.out), a.seconds), start)
+
+
 def _probe(a: argparse.Namespace) -> tuple[dict, int]:
     return asdict(probe.probe(Path(a.file))), 0
 
@@ -128,6 +148,7 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_cut": bool(found["filmcraft-cli"] or found["ffmpeg"]),
         "can_silence_cut": bool(found["ffmpeg"]),
         "can_thumbnail": bool(found["ffmpeg"] or found["photocraft-cli"]) and bool(found["ffprobe"]),
+        "can_end_screen": bool(found["ffmpeg"]),
     }, 0 if can_probe else 2
 
 
@@ -259,6 +280,15 @@ def _parser() -> argparse.ArgumentParser:
     th.add_argument("--width", type=int, help="output width in px (default 1920 for video, 1080 otherwise)")
     th.add_argument("--focus", type=float, default=0.5, help="0..1: where the crop sits on the free axis")
     th.set_defaults(run=_thumbnail)
+    eq = sub.add_parser("end-screen-qa", help="check a video is ready for YouTube end screens")
+    eq.add_argument("file")
+    eq.add_argument("--outro-start", type=float, required=True, help="second where the outro begins")
+    eq.set_defaults(run=_end_screen_qa)
+    eb = sub.add_parser("end-screen-build", help="append an outro with empty end screen slots, then check it")
+    eb.add_argument("video")
+    eb.add_argument("--out", required=True)
+    eb.add_argument("--seconds", type=float, default=10.0, help="outro length, 5 to 20")
+    eb.set_defaults(run=_end_screen_build)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)

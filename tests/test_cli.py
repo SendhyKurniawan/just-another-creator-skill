@@ -354,3 +354,33 @@ def test_thumbnail_shorts_from_landscape(capsys, stills, tmp_path):
         capsys, "thumbnail", str(stills["good"]), "--out", str(tmp_path / "s.png"), "--kind", "shorts"
     )
     assert (code, out["target"]) == (0, "youtube-thumbnail-shorts")
+
+
+def test_end_screen_build_then_qa_passes(capsys, long_clip, tmp_path):
+    out_file = tmp_path / "end.mp4"
+    code, out = run(capsys, "end-screen-build", str(long_clip), "--out", str(out_file), "--seconds", "10")
+    assert (code, out["passed"]) == (0, True)
+    assert run(capsys, "end-screen-qa", str(out_file), "--outro-start", "40")[0] == 0
+
+
+def test_end_screen_qa_busy_outro_fails_quiet(capsys, long_clip):
+    code, out = run(capsys, "end-screen-qa", str(long_clip), "--outro-start", "30")
+    assert code == 1
+    assert {x["check"] for x in out["findings"] if not x["ok"]} == {"quiet"}
+
+
+def test_end_screen_qa_outro_past_end_is_not_measured(capsys, long_clip):
+    code, out = run(capsys, "end-screen-qa", str(long_clip), "--outro-start", "99")
+    assert code == 1
+    assert {x["check"] for x in out["findings"] if not x["ok"]} == {"outro", "quiet"}
+
+
+def test_end_screen_build_short_video_fails_length(capsys, clips, tmp_path):
+    code, out = run(capsys, "end-screen-build", str(clips["landscape"]), "--out", str(tmp_path / "e.mp4"))
+    assert code == 1
+    assert {x["check"] for x in out["findings"] if not x["ok"]} == {"length"}
+
+
+def test_end_screen_build_bad_seconds_exits_2(capsys, clips, tmp_path):
+    args = ["end-screen-build", str(clips["landscape"]), "--out", str(tmp_path / "e.mp4"), "--seconds", "30"]
+    assert run(capsys, *args)[0] == 2

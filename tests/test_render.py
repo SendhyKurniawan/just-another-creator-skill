@@ -147,3 +147,21 @@ def test_cut_joins_ranges_in_order(black_white_black, tmp_path, backend):
 def test_cut_missing_source_raises(tmp_path):
     with pytest.raises(FileNotFoundError):
         render.cut(CutList(str(tmp_path / "nope.mp4"), (Segment(0, 1),)), tmp_path / "out.mp4")
+
+
+def test_outro_appends_quiet_matte_with_sound(clips, tmp_path):
+    out = render.outro(clips["good"], tmp_path / "o.mp4", 3)
+    a, b = probe.probe(clips["good"]), probe.probe(out)
+    assert abs(b.duration_s - (a.duration_s + 3)) < 0.2
+    assert (b.width, b.height, b.audio_codec) == (a.width, a.height, "aac")
+    assert _brightest(out, a.duration_s + 1.5) < 40
+
+
+def test_outro_without_audio_stays_silent(clips, tmp_path):
+    out = render.outro(clips["noaudio"], tmp_path / "o.mp4", 2)
+    assert probe.probe(out).audio_codec is None
+
+
+def test_outro_missing_source(tmp_path):
+    with pytest.raises(FileNotFoundError):
+        render.outro(tmp_path / "no.mp4", tmp_path / "o.mp4", 5)
