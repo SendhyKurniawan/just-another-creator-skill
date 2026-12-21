@@ -46,3 +46,10 @@ def test_start_past_end_fails(looks):
 def test_missing_file(tmp_path):
     with pytest.raises(FileNotFoundError):
         frames.slot_stats(tmp_path / "no.mp4", DEFAULT_SLOTS, 0)
+
+
+def test_seam_seamless_vs_jump(loops):
+    seam, steady = frames.seam(loops["seamless"])
+    assert seam <= 2 * max(steady, 1.0)
+    seam, steady = frames.seam(loops["jump"])
+    assert seam > 2 * max(steady, 1.0)

@@ -155,3 +155,42 @@ def alpha_clips(tmp_path_factory) -> dict[str, Path]:
     except subprocess.CalledProcessError:
         pass
     return made
+
+
+def _wipe(out: Path, secs: float, start: float) -> Path:
+    # why: alpha ramps 0 to 255 from `start` over 1 s, so the screen is fully covered 1 s after `start`
+    a = f"clip(255*(T-{start}),0,255)"
+    src = f"color=c=red:s=160x90:r=30:d={secs},format=rgba,geq=r=255:g=0:b=0:a='{a}'"
+    cmd = [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", src, "-c:v", "prores_ks", "-profile:v", "4444"]
+    subprocess.run([*cmd, "-pix_fmt", "yuva444p10le", str(out)], check=True)
+    return out
+
+
+@pytest.fixture(scope="session")
+def stingers(tmp_path_factory) -> dict[str, Path]:
+    d = tmp_path_factory.mktemp("stingers")
+    return {"wipe": _wipe(d / "wipe.mov", 1.5, 0.0), "late": _wipe(d / "late.mov", 1.5, 0.25)}
+
+
+def _loop(out: Path, src: str, secs: int) -> Path:
+    cmd = [FFMPEG, "-v", "error", "-y", "-f", "lavfi", "-i", src, "-t", str(secs), "-pix_fmt", "yuv420p"]
+    subprocess.run([*cmd, str(out)], check=True)
+    return out
+
+
+@pytest.fixture(scope="session")
+def loops(tmp_path_factory) -> dict[str, Path]:
+    d = tmp_path_factory.mktemp("loops")
+    # why: a 2 s scroll period shown for exactly 10 s loops; for 9.3 s it jumps at the seam
+    return {
+        "seamless": _loop(
+            d / "seamless.mp4",
+            "color=c=black:s=320x180:r=10,geq=lum='128+100*sin(2*PI*T/2+X/20)':cb=128:cr=128",
+            10,
+        ),
+        "jump": _loop(
+            d / "jump.mp4",
+            "color=c=black:s=320x180:r=10,geq=lum='128+100*sin(2*PI*T/2+X/20)':cb=128:cr=128",
+            9,
+        ),
+    }

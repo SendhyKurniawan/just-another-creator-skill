@@ -1,5 +1,6 @@
 import json
 import re
+import subprocess
 from pathlib import Path
 
 from creator_skills.adapters import tools
@@ -66,3 +67,17 @@ def diff_box(video: Path, base: Path, at_s: float) -> Box | None:
     )
     m = _BBOX.search(log)
     return Box(int(m[1]), int(m[3]), int(m[2]), int(m[4])) if m else None
+
+
+def coverage(path: Path) -> list[float]:
+    """Mean alpha of every frame, 0 (clear) to 1 (opaque), from a 16x9 downscale."""
+    info = probe(path)
+    decoder = ("-c:v", _LIBVPX[info.codec]) if info.codec in _LIBVPX else ()
+    cmd = [str(_need("ffmpeg")), "-v", "error", *decoder, "-i", str(path)]
+    cmd += ["-vf", "alphaextract,scale=16:9,format=gray", "-f", "rawvideo", "-"]
+    r = subprocess.run(cmd, check=False, capture_output=True)
+    if r.returncode or not r.stdout:
+        raise tools.ToolFailed(r.stderr.decode("utf-8", "replace").strip() or "ffmpeg could not read alpha")
+    n = 16 * 9
+    raw = r.stdout
+    return [sum(raw[i : i + n]) / (n * 255) for i in range(0, len(raw) - n + 1, n)]

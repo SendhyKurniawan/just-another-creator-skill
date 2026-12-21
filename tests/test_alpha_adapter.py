@@ -1,3 +1,5 @@
+import itertools
+
 import pytest
 
 from creator_skills.adapters import alpha, tools
@@ -61,3 +63,21 @@ def test_diff_box_finds_drawn_box_and_none_when_same(tmp_path, clips):
     b = alpha.diff_box(burned, clips["good"], 1.0)
     assert b is not None and abs(b.x0 - 200) <= 2 and abs(b.y1 - 1299) <= 2
     assert alpha.diff_box(clips["good"], clips["good"], 1.0) is None
+
+
+def test_coverage_ramp(stingers):
+    c = alpha.coverage(stingers["wipe"])
+    assert len(c) == 45 and c[0] < 0.02 and c[-1] > 0.98
+    assert all(a <= b + 0.01 for a, b in itertools.pairwise(c))
+    assert 28 <= next(i for i, v in enumerate(c) if v >= 0.98 * max(c)) <= 31
+
+
+def test_coverage_late_start_shifts_cover(stingers):
+    c = alpha.coverage(stingers["late"])
+    assert 36 <= next(i for i, v in enumerate(c) if v >= 0.98 * max(c)) <= 39
+
+
+def test_coverage_vp9(alpha_clips):
+    if "webm" not in alpha_clips:
+        pytest.skip("no libvpx encoder")
+    assert 0 < max(alpha.coverage(alpha_clips["webm"])) < 0.5  # a small plate, not the screen

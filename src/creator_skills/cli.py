@@ -29,6 +29,7 @@ from creator_skills.adapters import (
 )
 from creator_skills.core import animated_captions as anim
 from creator_skills.core import channel_art as art
+from creator_skills.core import stream_scenes as scenes
 from creator_skills.core.chapters import check_chapters
 from creator_skills.core.cleanup import check_fix, check_health, plan_fix
 from creator_skills.core.ducking import check_ducking
@@ -235,6 +236,67 @@ def _captions_animate(a: argparse.Namespace) -> tuple[dict, int]:
     return _report(_animated_check(clip, caps, None))
 
 
+def _stinger_check(path: Path, point: float | None):
+    info, cov = probe.probe(path), alpha.coverage(path)
+    at = scenes.cover_frame(cov)
+    # why: with no --point the file is judged against itself, and the printed point is what to type into OBS
+    declared = point if point is not None else (at or 0) / (info.fps or 30.0)
+    return scenes.check_stinger(info, alpha.probe(path), cov, declared)
+
+
+def _stinger_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    return _report(_stinger_check(Path(a.file), a.point))
+
+
+def _stinger(a: argparse.Namespace) -> tuple[dict, int]:
+    clip = effects.stinger(a.preset, a.color, a.seconds, Path(a.out), a.format)
+    return _report(_stinger_check(clip, a.point))
+
+
+def _canvas(text: str) -> tuple[int, int]:
+    m = re.fullmatch(r"(\d+)x(\d+)", text)
+    if not m:
+        raise ValueError(f"canvas must look like 1920x1080, got {text}")
+    return int(m[1]), int(m[2])
+
+
+def _scene_check(path: Path, canvas: tuple[int, int]):
+    return scenes.check_loop(probe.probe(path), *frames.seam(path), canvas)
+
+
+def _scene_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    return _report(_scene_check(Path(a.file), _canvas(a.canvas)))
+
+
+def _scene(a: argparse.Namespace) -> tuple[dict, int]:
+    canvas = _canvas(a.canvas)
+    clip = effects.scene(a.kind, a.text, a.seconds, canvas, Path(a.out))
+    return _report(_scene_check(clip, canvas))
+
+
+def _alert_check(clip: Path, plate_clip: Path):
+    info = probe.probe(clip)
+    half = info.duration_s / 2
+    return scenes.check_alert(
+        info, alpha.probe(clip), alpha.box(clip, 0), alpha.box(clip, half), alpha.box(plate_clip, half)
+    )
+
+
+def _alert_qa(a: argparse.Namespace) -> tuple[dict, int]:
+    return _report(_alert_check(Path(a.file), Path(a.empty)))
+
+
+def _alert(a: argparse.Namespace) -> tuple[dict, int]:
+    out = Path(a.out)
+    # why: the fit is judged on a 25-character name, so a short name never hides an overflow
+    worst = a.name + "n" * max(scenes.ALERT_NAME_CHARS - len(a.name), 0)
+    with tempfile.TemporaryDirectory() as work:
+        empty = effects.alert("", Path(work) / f"empty{out.suffix}", a.format)
+        probe_clip = effects.alert(worst, Path(work) / f"worst{out.suffix}", a.format)
+        effects.alert(a.name, out, a.format)
+        return _report(_alert_check(probe_clip, empty))
+
+
 def _probe(a: argparse.Namespace) -> tuple[dict, int]:
     return asdict(probe.probe(Path(a.file))), 0
 
@@ -262,6 +324,7 @@ def _doctor(a: argparse.Namespace) -> tuple[dict, int]:
         "can_duck": bool(found["ffmpeg"] and found["ffprobe"]),
         "can_animated_captions": bool(found["ffmpeg"] and found["ffprobe"]),
         "can_animated_overlay": bool(found["effectcraft-cli"] and found["ffmpeg"] and found["ffprobe"]),
+        "can_stream_scenes": bool(found["effectcraft-cli"] or found["ffmpeg"]) and bool(found["ffprobe"]),
         "can_lower_third": bool(found["effectcraft-cli"] or found["ffmpeg"]) and bool(found["ffprobe"]),
     }, 0 if can_probe else 2
 
@@ -547,6 +610,47 @@ def _parser() -> argparse.ArgumentParser:
     cq.add_argument("srt")
     cq.add_argument("--base", help="the video without captions (for a burned file); omit for an alpha clip")
     cq.set_defaults(run=_captions_animate_qa)
+    sq = sub.add_parser("stinger-qa", help="check an OBS stinger: alpha, length, size, cover frame vs point")
+    sq.add_argument("file")
+    sq.add_argument(
+        "--point", type=float, help="declared transition point in seconds (default: the measured one)"
+    )
+    sq.set_defaults(run=_stinger_qa)
+    st = sub.add_parser("stinger", help="build a full-screen wipe stinger with alpha, then check it")
+    st.add_argument(
+        "preset",
+        help="EffectCraft transition preset, e.g. wipeInFromLeft (ffmpeg fallback always wipes left to right)",
+    )
+    st.add_argument("--out", required=True, help=".webm for webm, .mov for prores")
+    st.add_argument("--color", default="#7a2cff")
+    st.add_argument("--seconds", type=float, default=1.5)
+    st.add_argument(
+        "--point", type=float, help="declared transition point in seconds (default: the measured one)"
+    )
+    st.add_argument("--format", choices=effects.FORMATS, default="webm")
+    st.set_defaults(run=_stinger)
+    nq = sub.add_parser("scene-qa", help="check a looping scene: canvas, length, seam")
+    nq.add_argument("file")
+    nq.add_argument("--canvas", default="1920x1080")
+    nq.set_defaults(run=_scene_qa)
+    sn = sub.add_parser("scene", help="build a looping starting/brb/ending screen, then check it")
+    sn.add_argument("kind", choices=tuple(effects.KINDS))
+    sn.add_argument("--text", required=True)
+    sn.add_argument("--out", required=True)
+    sn.add_argument("--seconds", type=float, default=12.0)
+    sn.add_argument("--canvas", default="1920x1080")
+    sn.set_defaults(run=_scene)
+    aq = sub.add_parser("alert-qa", help="check an alert clip: alpha, length, name fits the plate")
+    aq.add_argument("file")
+    aq.add_argument(
+        "--empty", required=True, help="the same alert rendered with an empty name (gives the plate)"
+    )
+    aq.set_defaults(run=_alert_qa)
+    al = sub.add_parser("alert", help="build an alert with a name, checked with a 25-character name")
+    al.add_argument("name")
+    al.add_argument("--out", required=True)
+    al.add_argument("--format", choices=effects.FORMATS, default="webm")
+    al.set_defaults(run=_alert)
     pr = sub.add_parser("probe", help="media facts as JSON (FilmCraft first, ffprobe fallback)")
     pr.add_argument("file")
     pr.set_defaults(run=_probe)
