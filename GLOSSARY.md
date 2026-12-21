@@ -13,3 +13,4 @@
 - **Chapter**: a start time and title in a YouTube chapter list (the timestamps in a video's description). Also called: timestamp, chapter marker.
 - **Segment**: one time range (start, end in seconds) of a source video. **CutList**: the segments of one source, in the order the reel plays them. Also called: range, cut list file, EDL.
 - **Reel**: one clip made by joining the segments of a cut list. Also called: highlight reel, supercut.
+- **Pause**: a stretch of audio quieter than a noise level (dB) for at least a minimum time. It is a `Segment`. **Keep**: the silence left on each side of a cut pause so words are not clipped. Also called: silence, dead air.

@@ -71,7 +71,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | crop tracking | domain CropKey/CropPlan, core.vertical, adapters.cutlist (read_focus), adapters.render (reframe), cli `vertical --track`, skills/shorts-vertical | built |
 | highlight-reel | + domain Segment/CutList, core.reel, adapters.cutlist, adapters.render (cut), cli `reel`, skills/highlight-reel; reuses check_export | built |
 | chapters-qa | + domain Chapter, core.chapters, adapters.chapters, cli `chapters-qa`, skills/chapters-qa; reuses probe | built |
-| silence-cut | core.silence, adapters.audio (silences), adapters.render (cut), cli `silence-cut`, `silence-qa`, skills/silence-cut | building |
+| silence-cut | core.silence, adapters.audio (silences), adapters.render (cut), cli `silence-cut`, `silence-qa`, skills/silence-cut | built |
 | design skills | later: adapters.playwright, core.layout checks | later |
 
 ## Load test (2026-12-20)
