@@ -74,7 +74,7 @@ All I/O (subprocess, disk, JSON files) is in `adapters/`. Adapters parse tool ou
 | highlight-reel | + domain Segment/CutList, core.reel, adapters.cutlist, adapters.render (cut), cli `reel`, skills/highlight-reel; reuses check_export | built |
 | chapters-qa | + domain Chapter, core.chapters, adapters.chapters, cli `chapters-qa`, skills/chapters-qa; reuses probe | built |
 | silence-cut | core.silence, adapters.audio (silences), adapters.render (cut), cli `silence-cut`, `silence-qa`, skills/silence-cut | built |
-| emote-pack | domain.EmoteKind, data/emotes.json, core.emote, adapters.emotes, cli `emote-pack`, `emote-qa`, skills/emote-pack | proposed (ADR 0017) |
+| emote-pack | domain.EmoteKind, data/emotes.json, core.emote, adapters.emotes, cli `emote-pack`, `emote-qa`, skills/emote-pack | built |
 | design skills | later: adapters.playwright, core.layout checks | later |
 
 ## Load test (2026-12-20)
@@ -91,3 +91,4 @@ No interface above has to change for these; each adds a module. Passes.
 - 2026-12-21 recheck: crop tracking needed a moving crop. CropPlan gets keys by ADR 0009, approved by owner.
 - 2026-12-21: chapters-qa needs a Chapter type, a reader and a rule module. Added by ADR 0010, approved by owner.
 - 2026-12-21: silence-cut needs a silence reader and pause rules; reuses Segment, CutList, render.cut. Added by ADR 0011, approved by owner.
+- 2026-12-21: emote-pack needs EmoteKind data, a set checker and a PhotoCraft/ffmpeg builder; reuses ImageInfo and probe. Added by ADR 0017, approved by owner.
